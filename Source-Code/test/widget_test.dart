@@ -273,10 +273,66 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Save item').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Saved').last);
+    await tester.tap(find.byTooltip('Saved listings'));
     await tester.pumpAndSettle();
     expect(find.text('Your saved finds'), findsOneWidget);
     expect(find.text('School uniform set'), findsOneWidget);
+  });
+
+  testWidgets('all five navigation destinations open their screens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(MaterialApp(home: _createShelfPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Find your next good thing'), findsOneWidget);
+
+    await tester.tap(find.text('Explore').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Explore community listings'), findsOneWidget);
+
+    await tester.tap(find.text('Add Item').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Give a good thing a new home.'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('publish-listing')));
+    await tester.tap(find.byKey(const ValueKey('publish-listing')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add a short title for your listing.'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('listing-title')),
+      'Grade 7 maths book',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('listing-description')),
+      'Gently used textbook with all pages in great condition.',
+    );
+    await tester.enterText(find.byKey(const ValueKey('listing-city')), 'Pune');
+    await tester.ensureVisible(find.byKey(const ValueKey('publish-listing')));
+    await tester.tap(find.byKey(const ValueKey('publish-listing')));
+    await tester.pumpAndSettle();
+    expect(find.text('Find your next good thing'), findsOneWidget);
+    expect(find.text('Grade 7 maths book'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Grade 7 maths book'));
+    await tester.tap(find.text('Grade 7 maths book'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ask about this free item'));
+    await tester.pumpAndSettle();
+    expect(find.text('Grade 7 maths book'), findsOneWidget);
+    expect(find.textContaining('Request saved on this device'), findsOneWidget);
+
+    await tester.tap(find.text('Explore').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Explore community listings'), findsOneWidget);
+
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Your ShelfLoop profile'), findsOneWidget);
   });
 }
 

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/marketplace_listing.dart';
 import '../../domain/usecases/get_marketplace_listings.dart';
+import 'marketplace_navigation_pages.dart';
 import '../widgets/marketplace_listing_card.dart';
 
 class ShelfPage extends StatefulWidget {
@@ -15,9 +16,10 @@ class ShelfPage extends StatefulWidget {
 
 class _ShelfPageState extends State<ShelfPage> {
   static const _destinations = [
+    _Destination('Home', Icons.home_outlined),
     _Destination('Explore', Icons.explore_outlined),
-    _Destination('Saved', Icons.favorite_border_rounded),
-    _Destination('Swaps', Icons.swap_horiz_rounded),
+    _Destination('Add Item', Icons.add_circle_outline_rounded),
+    _Destination('My Requests', Icons.swap_horiz_rounded),
     _Destination('Profile', Icons.person_outline_rounded),
   ];
 
@@ -44,11 +46,13 @@ class _ShelfPageState extends State<ShelfPage> {
   late final Future<List<MarketplaceListing>> _listingsFuture = widget
       .getMarketplaceListings();
   final Set<String> _savedIds = {};
+  final List<MarketplaceListing> _userListings = [];
+  final List<MarketplaceListing> _requests = [];
   int _selectedDestination = 0;
   String _selectedCategory = 'All';
   String _searchQuery = '';
 
-  bool get _showSaved => _selectedDestination == 1;
+  bool _showSaved = false;
 
   @override
   Widget build(BuildContext context) {
@@ -66,9 +70,19 @@ class _ShelfPageState extends State<ShelfPage> {
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1320),
-                      child: _selectedDestination < 2
-                          ? _buildDashboard(context, isWide: isWide)
-                          : _buildComingSoon(context),
+                      child: switch (_selectedDestination) {
+                        0 || 1 => _buildDashboard(context, isWide: isWide),
+                        2 => AddListingPage(onPublish: _publishListing),
+                        3 => MyRequestsPage(
+                          requests: _requests,
+                          onExplore: () => _selectDestination(1),
+                        ),
+                        _ => ProfilePage(
+                          savedCount: _savedIds.length,
+                          listingCount: _userListings.length,
+                          requestCount: _requests.length,
+                        ),
+                      },
                     ),
                   ),
                 ),
@@ -132,6 +146,7 @@ class _ShelfPageState extends State<ShelfPage> {
   Widget _buildDashboard(BuildContext context, {required bool isWide}) {
     final theme = Theme.of(context);
     final padding = isWide ? 36.0 : 20.0;
+    final isHome = _selectedDestination == 0 && !_showSaved;
 
     return FutureBuilder<List<MarketplaceListing>>(
       future: _listingsFuture,
@@ -159,7 +174,7 @@ class _ShelfPageState extends State<ShelfPage> {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final listings = snapshot.data!;
+        final listings = [..._userListings, ...snapshot.data!];
         final visibleListings = listings.where(_matchesFilters).toList();
         final featured = visibleListings
             .where((listing) => listing.isFeatured)
@@ -175,17 +190,25 @@ class _ShelfPageState extends State<ShelfPage> {
             children: [
               _buildTopBar(context, isWide: isWide),
               const SizedBox(height: 24),
-              if (!_showSaved) _buildWelcomeBanner(context, isWide: isWide),
-              if (!_showSaved) const SizedBox(height: 28),
+              if (isHome) _buildWelcomeBanner(context, isWide: isWide),
+              if (isHome) const SizedBox(height: 28),
               Text(
-                _showSaved ? 'Your saved finds' : 'Find your next good thing',
+                _showSaved
+                    ? 'Your saved finds'
+                    : isHome
+                    ? 'Find your next good thing'
+                    : 'Explore community listings',
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 7),
               Text(
-                _showSaved ? 'All the listings you’ve saved, together.' : 'Search nearby uniforms, textbooks, and school essentials.',
+                _showSaved
+                    ? 'All the listings you’ve saved, together.'
+                    : isHome
+                    ? 'Search nearby uniforms, textbooks, and school essentials.'
+                    : 'Browse uniforms, textbooks, and school essentials nearby.',
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -194,7 +217,7 @@ class _ShelfPageState extends State<ShelfPage> {
               _buildSearch(context, isWide: isWide),
               const SizedBox(height: 16),
               _buildCategoryFilters(context),
-              if (!_showSaved && featured.isNotEmpty) ...[
+              if (isHome && featured.isNotEmpty) ...[
                 const SizedBox(height: 28),
                 _buildSectionTitle(
                   context,
@@ -207,13 +230,17 @@ class _ShelfPageState extends State<ShelfPage> {
               const SizedBox(height: 28),
               _buildSectionTitle(
                 context,
-                title: _showSaved ? 'Saved listings' : 'Latest listings',
+                title: _showSaved
+                    ? 'Saved listings'
+                    : isHome
+                    ? 'Latest listings'
+                    : 'All listings',
                 trailing: '${visibleListings.length} finds',
               ),
               const SizedBox(height: 14),
               if (visibleListings.isEmpty)
                 _buildEmptyState(context)
-              else if (_showSaved)
+              else if (_showSaved || !isHome)
                 _buildListingGrid(
                   visibleListings,
                   isWide: isWide,
@@ -253,7 +280,7 @@ class _ShelfPageState extends State<ShelfPage> {
         const Spacer(),
         IconButton(
           tooltip: 'Saved listings',
-          onPressed: () => _selectDestination(1),
+          onPressed: _openSaved,
           icon: const Icon(Icons.favorite_border_rounded),
         ),
         const SizedBox(width: 8),
@@ -510,36 +537,6 @@ class _ShelfPageState extends State<ShelfPage> {
     );
   }
 
-  Widget _buildComingSoon(BuildContext context) {
-    final destination = _destinations[_selectedDestination];
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              destination.icon,
-              size: 48,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              destination.label,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'This part of ShelfLoop is ready for your next feature.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   bool _matchesFilters(MarketplaceListing listing) {
     if (_showSaved && !_savedIds.contains(listing.id)) return false;
 
@@ -602,13 +599,7 @@ class _ShelfPageState extends State<ShelfPage> {
                 child: FilledButton(
                   onPressed: () {
                     Navigator.of(context).pop();
-                    ScaffoldMessenger.of(this.context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Requests will be available when community messaging is connected.',
-                        ),
-                      ),
-                    );
+                    _addRequest(listing);
                   },
                   child: Text(
                     listing.offer == ListingOffer.free
@@ -625,7 +616,39 @@ class _ShelfPageState extends State<ShelfPage> {
   }
 
   void _selectDestination(int index) {
-    setState(() => _selectedDestination = index);
+    setState(() {
+      _selectedDestination = index;
+      _showSaved = false;
+    });
+  }
+
+  void _openSaved() {
+    setState(() {
+      _selectedDestination = 1;
+      _showSaved = true;
+    });
+  }
+
+  void _publishListing(MarketplaceListing listing) {
+    setState(() {
+      _userListings.insert(0, listing);
+      _selectedDestination = 0;
+      _selectedCategory = 'All';
+      _searchQuery = '';
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Your listing was added on this device.')),
+    );
+  }
+
+  void _addRequest(MarketplaceListing listing) {
+    setState(() {
+      if (!_requests.any((request) => request.id == listing.id)) {
+        _requests.insert(0, listing);
+      }
+      _selectedDestination = 3;
+      _showSaved = false;
+    });
   }
 }
 
