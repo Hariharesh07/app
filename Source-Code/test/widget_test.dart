@@ -8,7 +8,7 @@ import 'package:shelfloop/features/shelf/data/repositories/shelf_repository_impl
 import 'package:shelfloop/features/shelf/domain/usecases/get_shelf_books.dart';
 
 void main() {
-  testWidgets('ShelfLoop shows a responsive shelf with sample books', (
+  testWidgets('splash automatically transitions into onboarding', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1280, 900);
@@ -16,19 +16,20 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      ShelfLoopApp(
-        getShelfBooks: GetShelfBooks(
-          ShelfRepositoryImpl(SampleBookDataSource()),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_createApp());
+
+    expect(find.text('Good stories come around.'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 2500));
     await tester.pumpAndSettle();
 
-    expect(find.text('ShelfLoop'), findsOneWidget);
+    expect(find.text('Make room for good reads.'), findsOneWidget);
+
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Your shelf'), findsOneWidget);
     expect(find.text('Atomic Habits'), findsWidgets);
-    expect(find.text('My shelf'), findsOneWidget);
   });
 
   testWidgets('mobile navigation switches to a feature placeholder', (
@@ -39,15 +40,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      ShelfLoopApp(
-        getShelfBooks: GetShelfBooks(
-          ShelfRepositoryImpl(SampleBookDataSource()),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_createApp());
+    await tester.pump(const Duration(milliseconds: 2500));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Discover').last);
     await tester.pumpAndSettle();
 
@@ -56,4 +54,10 @@ void main() {
       findsOneWidget,
     );
   });
+}
+
+ShelfLoopApp _createApp() {
+  return ShelfLoopApp(
+    getShelfBooks: GetShelfBooks(ShelfRepositoryImpl(SampleBookDataSource())),
+  );
 }

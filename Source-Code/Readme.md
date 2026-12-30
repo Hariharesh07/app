@@ -1,7 +1,8 @@
 # ShelfLoop
 
 ShelfLoop is a Flutter app targeting **Android** and **web**. It starts with a responsive
-Material 3 reading-shelf experience and a small, replaceable sample data source.
+Material 3 reading-shelf experience, an animated branded splash, a short onboarding flow,
+and a small, replaceable sample data source.
 
 ## Run locally
 
@@ -26,6 +27,12 @@ For Android, start an emulator or connect a device and run `flutter run`.
 
 The sample source can be replaced by an API or local database by implementing
 `ShelfRepository`; presentation code depends on the domain contract, not the data source.
+
+## Permissions
+
+The sample app stores no sensitive data and uses no device services, so it requests no
+Android runtime permissions. Add only the specific platform permission needed when a feature
+such as remote networking or camera-based book scanning is introduced.
 
 ## Checks
 
