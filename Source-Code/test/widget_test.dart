@@ -232,9 +232,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Navy school sweater'), findsOneWidget);
-    await tester.tap(
-      find.byKey(const ValueKey('remove-reported-product-product-uniform')),
+    final removeProduct = find.byKey(
+      const ValueKey('remove-reported-product-product-uniform'),
     );
+    await tester.ensureVisible(removeProduct);
+    await tester.tap(removeProduct);
     await tester.pumpAndSettle();
     expect(
       find.text('Product moderation: Removed from listings'),
@@ -249,9 +251,11 @@ void main() {
       find.text('Friendly hand-off and the uniform was exactly as described.'),
       findsOneWidget,
     );
-    await tester.tap(
-      find.byKey(const ValueKey('review-feedback-feedback-kind-handoff')),
+    final reviewFeedback = find.byKey(
+      const ValueKey('review-feedback-feedback-kind-handoff'),
     );
+    await tester.ensureVisible(reviewFeedback);
+    await tester.tap(reviewFeedback);
     await tester.pumpAndSettle();
     expect(
       find.descendant(
@@ -260,9 +264,11 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.tap(
-      find.byKey(const ValueKey('toggle-feedback-feedback-kind-handoff')),
+    final toggleFeedback = find.byKey(
+      const ValueKey('toggle-feedback-feedback-kind-handoff'),
     );
+    await tester.ensureVisible(toggleFeedback);
+    await tester.tap(toggleFeedback);
     await tester.pumpAndSettle();
     expect(find.text('Feedback hidden by moderator.'), findsOneWidget);
   });
