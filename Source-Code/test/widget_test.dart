@@ -64,9 +64,112 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Admin sign in'), findsOneWidget);
-    expect(find.text('Administrator').last, findsOneWidget);
+    expect(find.byKey(const ValueKey('login-role-admin')), findsOneWidget);
+    expect(find.text('Demo Accounts'), findsOneWidget);
+    expect(find.text('ShelfLoop Admin'), findsOneWidget);
     expect(find.byKey(const ValueKey('login-email')), findsOneWidget);
     expect(find.byKey(const ValueKey('login-password')), findsOneWidget);
+  });
+
+  testWidgets('admin dashboard reviews listings and exchange requests', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AuthEntryPage(
+          getMarketplaceListings: _createGetMarketplaceListings(),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Administrator'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('login-role-normal-user')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hariharesh'), findsOneWidget);
+    expect(find.text('Arun'), findsOneWidget);
+    expect(find.text('Priya'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('login-role-admin')));
+    await tester.pumpAndSettle();
+    final demoAdmin = find.byKey(
+      const ValueKey('use-demo-account-shelfloop-admin'),
+    );
+    await tester.ensureVisible(demoAdmin);
+    await tester.tap(demoAdmin);
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const ValueKey('login-email')))
+          .controller!
+          .text,
+      'admin@shelfloop.com',
+    );
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const ValueKey('login-password')))
+          .controller!
+          .text,
+      'Admin@123',
+    );
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ShelfLoop Admin'), findsOneWidget);
+    expect(find.text('Community users'), findsOneWidget);
+    expect(find.text('Total listings'), findsOneWidget);
+    expect(find.text('Pending approval'), findsOneWidget);
+    expect(find.text('Exchange requests'), findsNWidgets(2));
+    expect(find.text('Pending 4'), findsOneWidget);
+
+    final approveUniform = find.byKey(
+      const ValueKey('approve-listing-school-uniform-set'),
+    );
+    await tester.ensureVisible(approveUniform);
+    await tester.tap(approveUniform);
+    await tester.pumpAndSettle();
+    expect(find.text('Pending 3'), findsOneWidget);
+    expect(find.text('Approved 3'), findsOneWidget);
+
+    final rejectTextbook = find.byKey(
+      const ValueKey('reject-listing-science-textbook'),
+    );
+    await tester.ensureVisible(rejectTextbook);
+    await tester.tap(rejectTextbook);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-reject-listing')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add a reason before rejecting.'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('admin-rejection-reason')),
+      'Please add the edition and condition.',
+    );
+    await tester.tap(find.byKey(const ValueKey('confirm-reject-listing')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pending 2'), findsOneWidget);
+    expect(find.text('Rejected 2'), findsOneWidget);
+
+    final acceptRequest = find.byKey(
+      const ValueKey('accept-exchange-exchange-request-1'),
+    );
+    await tester.ensureVisible(acceptRequest);
+    await tester.tap(acceptRequest);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('admin-stat-value-exchange-requests')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('admin-stat-value-exchange-requests')),
+          )
+          .data,
+      '1',
+    );
+    expect(find.text('Exchange request accepted'), findsOneWidget);
   });
 
   testWidgets('user login validates fields and supports password visibility', (
@@ -78,7 +181,12 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      MaterialApp(home: RoleLoginPage(role: AccountRole.student)),
+      MaterialApp(
+        home: RoleLoginPage(
+          role: AccountRole.student,
+          getMarketplaceListings: _createGetMarketplaceListings(),
+        ),
+      ),
     );
 
     await tester.tap(find.text('Sign in'));
@@ -124,8 +232,58 @@ void main() {
     );
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('auth-feedback')), findsOneWidget);
-    expect(find.textContaining('not sent or saved'), findsOneWidget);
+    expect(
+      find.text('Those credentials do not match a demo normal user account.'),
+      findsOneWidget,
+    );
+
+    for (final account in [
+      ('arun', 'arun@shelfloop.com'),
+      ('priya', 'priya@shelfloop.com'),
+    ]) {
+      final useAccount = find.byKey(ValueKey('use-demo-account-${account.$1}'));
+      await tester.ensureVisible(useAccount);
+      await tester.tap(useAccount);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextFormField>(find.byKey(const ValueKey('login-email')))
+            .controller!
+            .text,
+        account.$2,
+      );
+      expect(
+        tester
+            .widget<TextFormField>(find.byKey(const ValueKey('login-password')))
+            .controller!
+            .text,
+        'User@123',
+      );
+    }
+
+    final useHariharesh = find.byKey(
+      const ValueKey('use-demo-account-hariharesh'),
+    );
+    await tester.ensureVisible(useHariharesh);
+    await tester.tap(useHariharesh);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const ValueKey('login-email')))
+          .controller!
+          .text,
+      'hariharesh@shelfloop.com',
+    );
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const ValueKey('login-password')))
+          .controller!
+          .text,
+      'User@123',
+    );
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Find your next good thing'), findsOneWidget);
   });
 
   testWidgets(
@@ -137,7 +295,12 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        MaterialApp(home: RoleLoginPage(role: AccountRole.student)),
+        MaterialApp(
+          home: RoleLoginPage(
+            role: AccountRole.student,
+            getMarketplaceListings: _createGetMarketplaceListings(),
+          ),
+        ),
       );
       await tester.tap(find.text('Create account'));
       await tester.pumpAndSettle();
@@ -207,7 +370,7 @@ void main() {
       await tester.ensureVisible(find.text('Already have an account? Sign in'));
       await tester.tap(find.text('Already have an account? Sign in'));
       await tester.pumpAndSettle();
-      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.text('User sign in'), findsOneWidget);
     },
   );
 

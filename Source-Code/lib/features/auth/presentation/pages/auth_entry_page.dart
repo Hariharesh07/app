@@ -3,9 +3,24 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/widgets/shelfloop_logo.dart';
 import '../../../shelf/domain/usecases/get_marketplace_listings.dart';
 import '../../../shelf/presentation/pages/shelf_page.dart';
+import 'admin_dashboard_page.dart';
 import 'registration_page.dart';
 
 enum AccountRole { student, admin }
+
+class _DemoAccount {
+  const _DemoAccount({
+    required this.role,
+    required this.name,
+    required this.email,
+    required this.password,
+  });
+
+  final AccountRole role;
+  final String name;
+  final String email;
+  final String password;
+}
 
 class AuthEntryPage extends StatelessWidget {
   const AuthEntryPage({required this.getMarketplaceListings, super.key});
@@ -87,9 +102,14 @@ class AuthEntryPage extends StatelessWidget {
   }
 
   void _openLogin(BuildContext context, AccountRole role) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => RoleLoginPage(role: role)));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RoleLoginPage(
+          role: role,
+          getMarketplaceListings: getMarketplaceListings,
+        ),
+      ),
+    );
   }
 
   void _openRegistration(BuildContext context) {
@@ -173,23 +193,57 @@ class _RoleCard extends StatelessWidget {
 }
 
 class RoleLoginPage extends StatefulWidget {
-  const RoleLoginPage({required this.role, super.key});
+  const RoleLoginPage({
+    required this.role,
+    required this.getMarketplaceListings,
+    super.key,
+  });
 
   final AccountRole role;
+  final GetMarketplaceListings getMarketplaceListings;
 
   @override
   State<RoleLoginPage> createState() => _RoleLoginPageState();
 }
 
 class _RoleLoginPageState extends State<RoleLoginPage> {
+  static const _demoAccounts = [
+    _DemoAccount(
+      role: AccountRole.admin,
+      name: 'ShelfLoop Admin',
+      email: 'admin@shelfloop.com',
+      password: 'Admin@123',
+    ),
+    _DemoAccount(
+      role: AccountRole.student,
+      name: 'Hariharesh',
+      email: 'hariharesh@shelfloop.com',
+      password: 'User@123',
+    ),
+    _DemoAccount(
+      role: AccountRole.student,
+      name: 'Arun',
+      email: 'arun@shelfloop.com',
+      password: 'User@123',
+    ),
+    _DemoAccount(
+      role: AccountRole.student,
+      name: 'Priya',
+      email: 'priya@shelfloop.com',
+      password: 'User@123',
+    ),
+  ];
+
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  late AccountRole _selectedRole = widget.role;
   bool _passwordVisible = false;
   bool _submitted = false;
+  String? _loginError;
 
-  bool get _isAdmin => widget.role == AccountRole.admin;
-  String get _roleName => _isAdmin ? 'Administrator' : 'Student & community';
+  bool get _isAdmin => _selectedRole == AccountRole.admin;
+  String get _roleName => _isAdmin ? 'Admin' : 'Normal User';
   Color _roleColor(BuildContext context) => _isAdmin
       ? Theme.of(context).colorScheme.primary
       : Theme.of(context).colorScheme.secondary;
@@ -231,7 +285,7 @@ class _RoleLoginPageState extends State<RoleLoginPage> {
                     Center(child: ShelfLoopLogo(size: 66)),
                     const SizedBox(height: 22),
                     Text(
-                      _isAdmin ? 'Admin sign in' : 'Welcome back',
+                      _isAdmin ? 'Admin sign in' : 'User sign in',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w800,
@@ -240,7 +294,7 @@ class _RoleLoginPageState extends State<RoleLoginPage> {
                     const SizedBox(height: 8),
                     Text(
                       _isAdmin
-                          ? 'Sign in to your ShelfLoop administrator account.'
+                          ? 'Manage listings, requests, and community activity.'
                           : 'Sign in to keep good things in circulation.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyLarge?.copyWith(
@@ -248,24 +302,33 @@ class _RoleLoginPageState extends State<RoleLoginPage> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: roleColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: Text(
-                          _roleName,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: roleColor,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                    Text(
+                      'Sign in as',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 10,
+                      children: [
+                        ChoiceChip(
+                          key: const ValueKey('login-role-normal-user'),
+                          avatar: const Icon(Icons.person_outline_rounded),
+                          label: const Text('Normal User'),
+                          selected: !_isAdmin,
+                          onSelected: (_) => _selectRole(AccountRole.student),
+                        ),
+                        ChoiceChip(
+                          key: const ValueKey('login-role-admin'),
+                          avatar: const Icon(
+                            Icons.admin_panel_settings_outlined,
+                          ),
+                          label: const Text('Admin'),
+                          selected: _isAdmin,
+                          onSelected: (_) => _selectRole(AccountRole.admin),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 28),
                     Text(
@@ -328,29 +391,28 @@ class _RoleLoginPageState extends State<RoleLoginPage> {
                         child: const Text('Forgot password?'),
                       ),
                     ),
-                    if (_submitted) ...[
+                    if (_loginError != null) ...[
                       const SizedBox(height: 4),
                       Container(
-                        key: const ValueKey('auth-feedback'),
+                        key: const ValueKey('login-credentials-error'),
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.secondaryContainer,
+                          color: theme.colorScheme.errorContainer,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Icon(
-                              Icons.info_outline_rounded,
-                              color: theme.colorScheme.onSecondaryContainer,
+                              Icons.error_outline_rounded,
+                              color: theme.colorScheme.onErrorContainer,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Your details are not sent or saved. '
-                                'Sign-in is not connected yet—please try again later.',
+                                _loginError!,
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSecondaryContainer,
+                                  color: theme.colorScheme.onErrorContainer,
                                 ),
                               ),
                             ),
@@ -373,6 +435,8 @@ class _RoleLoginPageState extends State<RoleLoginPage> {
                         child: const Text('Sign in'),
                       ),
                     ),
+                    const SizedBox(height: 20),
+                    _buildDemoAccounts(theme),
                     if (!_isAdmin) ...[
                       const SizedBox(height: 14),
                       Wrap(
@@ -421,17 +485,159 @@ class _RoleLoginPageState extends State<RoleLoginPage> {
     return null;
   }
 
+  Widget _buildDemoAccounts(ThemeData theme) {
+    final accounts = _demoAccounts
+        .where((account) => account.role == _selectedRole)
+        .toList();
+
+    return Container(
+      key: const ValueKey('demo-accounts-section'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Demo Accounts',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Frontend demonstration only. Choose an account to autofill.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (final account in accounts)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          account.name,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          account.email,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        Text(
+                          'Password: ${account.password}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    key: ValueKey(
+                      'use-demo-account-${_demoAccountSlug(account)}',
+                    ),
+                    onPressed: () => _fillDemoAccount(account),
+                    child: const Text('Use account'),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _demoAccountSlug(_DemoAccount account) =>
+      account.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-');
+
+  void _selectRole(AccountRole role) {
+    if (_selectedRole == role) return;
+    setState(() {
+      _selectedRole = role;
+      _emailController.clear();
+      _passwordController.clear();
+      _submitted = false;
+      _loginError = null;
+    });
+  }
+
+  void _fillDemoAccount(_DemoAccount account) {
+    setState(() {
+      _selectedRole = account.role;
+      _emailController.text = account.email;
+      _passwordController.text = account.password;
+      _submitted = false;
+      _loginError = null;
+    });
+  }
+
   void _signIn() {
-    setState(() => _submitted = true);
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _submitted = true;
+      _loginError = null;
+    });
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+
+    final email = _emailController.text.trim().toLowerCase();
+    final password = _passwordController.text;
+    _DemoAccount? matchingAccount;
+    for (final account in _demoAccounts) {
+      if (account.role == _selectedRole &&
+          account.email == email &&
+          account.password == password) {
+        matchingAccount = account;
+        break;
+      }
+    }
+
+    if (matchingAccount == null) {
+      setState(() {
+        _loginError =
+            'Those credentials do not match a demo ${_roleName.toLowerCase()} account.';
+      });
+      return;
+    }
+
     FocusScope.of(context).unfocus();
+    if (matchingAccount.role == AccountRole.admin) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => AdminDashboardPage(
+            getMarketplaceListings: widget.getMarketplaceListings,
+          ),
+        ),
+      );
+      return;
+    }
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ShelfPage(getMarketplaceListings: widget.getMarketplaceListings),
+      ),
+    );
   }
 
   void _showResetMessage() {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
-          'Password recovery will be available when sign-in is connected.',
+          'Password recovery is not available for local demo accounts.',
         ),
       ),
     );
