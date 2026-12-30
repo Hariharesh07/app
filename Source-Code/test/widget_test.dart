@@ -208,6 +208,34 @@ void main() {
       expect(find.text('Welcome back'), findsOneWidget);
     },
   );
+
+  testWidgets('account selection opens registration directly and returns', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AuthEntryPage(
+          getShelfBooks: GetShelfBooks(
+            ShelfRepositoryImpl(SampleBookDataSource()),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Create a community account'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RegistrationPage), findsOneWidget);
+    expect(find.text('Join the loop'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back to sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome to ShelfLoop'), findsOneWidget);
+  });
 }
 
 ShelfLoopApp _createApp() {

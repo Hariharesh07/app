@@ -59,6 +59,12 @@ class AuthEntryPage extends StatelessWidget {
                     color: theme.colorScheme.primary,
                     onTap: () => _openLogin(context, AccountRole.admin),
                   ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: () => _openRegistration(context),
+                    icon: const Icon(Icons.person_add_alt_1_rounded),
+                    label: const Text('Create a community account'),
+                  ),
                   const SizedBox(height: 20),
                   TextButton.icon(
                     onPressed: () => Navigator.of(context).pushReplacement(
@@ -82,6 +88,12 @@ class AuthEntryPage extends StatelessWidget {
     Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => RoleLoginPage(role: role)));
+  }
+
+  void _openRegistration(BuildContext context) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const RegistrationPage()));
   }
 }
 
