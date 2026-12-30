@@ -1,8 +1,8 @@
 # ShelfLoop
 
 ShelfLoop is a Flutter app targeting **Android** and **web**. It starts with a responsive
-Material 3 reading-shelf experience, an animated branded splash, a short onboarding flow,
-and a small, replaceable sample data source.
+Material 3 experience, an animated branded splash, onboarding for uniform reuse, textbook
+exchange, and free donations, plus a small, replaceable sample data source.
 
 ## Run locally
 

@@ -8,7 +8,7 @@ import 'package:shelfloop/features/shelf/data/repositories/shelf_repository_impl
 import 'package:shelfloop/features/shelf/domain/usecases/get_shelf_books.dart';
 
 void main() {
-  testWidgets('splash automatically transitions into onboarding', (
+  testWidgets('onboarding advances through all topics and starts the shelf', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1280, 900);
@@ -18,14 +18,25 @@ void main() {
 
     await tester.pumpWidget(_createApp());
 
-    expect(find.text('Good stories come around.'), findsOneWidget);
+    expect(find.text('Pass it on. Keep it in the loop.'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 2500));
     await tester.pumpAndSettle();
 
-    expect(find.text('Make room for good reads.'), findsOneWidget);
+    expect(find.text('Uniforms deserve another school year.'), findsOneWidget);
 
-    await tester.tap(find.text('Skip'));
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Trade a textbook. Unlock a new chapter.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Give learning a free second life.'), findsOneWidget);
+
+    await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
     expect(find.text('Your shelf'), findsOneWidget);

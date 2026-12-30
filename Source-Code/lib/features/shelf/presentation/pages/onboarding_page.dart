@@ -16,24 +16,27 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   static const _slides = [
     _OnboardingSlide(
-      eyebrow: 'YOUR NEXT CHAPTER',
-      title: 'Make room for good reads.',
-      description: 'Bring the books you love into one calm, colorful space that feels like yours.',
-      icon: Icons.auto_stories_rounded,
+      eyebrow: 'UNIFORM REUSE',
+      title: 'Uniforms deserve another school year.',
+      description: 'Pass on clean, good-condition uniforms by size and school. Keep useful essentials in use and help another family save.',
+      category: 'Uniforms',
+      icon: Icons.checkroom_rounded,
       accent: Color(0xFF2874B8),
     ),
     _OnboardingSlide(
-      eyebrow: 'KEEP YOUR MOMENTUM',
-      title: 'Little pages. Big progress.',
-      description: 'Keep track of what you are reading and pick up right where you left off.',
-      icon: Icons.local_library_rounded,
+      eyebrow: 'TEXTBOOK EXCHANGE',
+      title: 'Trade a textbook. Unlock a new chapter.',
+      description: 'Exchange books you have finished for the ones you need next. Share school texts locally, simply and fairly.',
+      category: 'Textbooks',
+      icon: Icons.swap_horiz_rounded,
       accent: Color(0xFF397B5C),
     ),
     _OnboardingSlide(
-      eyebrow: 'PASS THE STORY ON',
-      title: 'Good books go around.',
-      description: 'Discover new favorites and make sharing your next great read feel effortless.',
-      icon: Icons.loop_rounded,
+      eyebrow: 'FREE DONATION',
+      title: 'Give learning a free second life.',
+      description: 'Offer spare uniforms and textbooks at no cost. A small give can make a big difference to another student.',
+      category: 'Give for free',
+      icon: Icons.volunteer_activism_rounded,
       accent: Color(0xFF568C6A),
     ),
   ];
@@ -147,7 +150,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(_isLastPage ? 'Start my shelf' : 'Continue'),
+                          Text(_isLastPage ? 'Get started' : 'Next'),
                           const SizedBox(width: 8),
                           Icon(
                             _isLastPage
@@ -199,6 +202,27 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     Icons.auto_awesome_rounded,
                     size: 26,
                     color: slide.accent.withValues(alpha: 0.5),
+                  ),
+                ),
+                Positioned(
+                  top: 24,
+                  left: 22,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.88),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      slide.category,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: slide.accent,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
                 Positioned(
@@ -296,6 +320,7 @@ class _OnboardingSlide {
     required this.eyebrow,
     required this.title,
     required this.description,
+    required this.category,
     required this.icon,
     required this.accent,
   });
@@ -303,6 +328,7 @@ class _OnboardingSlide {
   final String eyebrow;
   final String title;
   final String description;
+  final String category;
   final IconData icon;
   final Color accent;
 }

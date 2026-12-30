@@ -113,7 +113,7 @@ class _ShelfLoopSplashState extends State<ShelfLoopSplash>
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Good stories come around.',
+                      'Pass it on. Keep it in the loop.',
                       style: theme.textTheme.bodyLarge?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
