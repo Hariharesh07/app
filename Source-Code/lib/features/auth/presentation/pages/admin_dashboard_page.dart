@@ -3,6 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../shelf/domain/entities/marketplace_listing.dart';
 import '../../../shelf/domain/usecases/get_marketplace_listings.dart';
 
+enum _AdminSection { overview, approvals, users, reports }
+
+enum _AdminReportType { complaint, product }
+
+enum _AdminReportStatus { open, resolved }
+
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({required this.getMarketplaceListings, super.key});
 
@@ -30,6 +36,126 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     'exchange-request-1': _ExchangeRequestStatus.pending,
     'exchange-request-2': _ExchangeRequestStatus.pending,
   };
+  final List<_AdminUser> _users = [
+    _AdminUser(
+      id: 'ananya',
+      name: 'Ananya Rao',
+      email: 'ananya@shelfloop.com',
+      phone: '+91 98765 43210',
+      city: 'Pune',
+      joined: 'Joined Jan 2026',
+      listingCount: 1,
+    ),
+    _AdminUser(
+      id: 'rohan',
+      name: 'Rohan Mehta',
+      email: 'rohan@shelfloop.com',
+      phone: '+91 98765 43211',
+      city: 'Pune',
+      joined: 'Joined Feb 2026',
+      listingCount: 1,
+    ),
+    _AdminUser(
+      id: 'meera',
+      name: 'Meera Shah',
+      email: 'meera@shelfloop.com',
+      phone: '+91 98765 43212',
+      city: 'Mumbai',
+      joined: 'Joined Mar 2026',
+      listingCount: 1,
+    ),
+    _AdminUser(
+      id: 'kabir',
+      name: 'Kabir Nair',
+      email: 'kabir@shelfloop.com',
+      phone: '+91 98765 43213',
+      city: 'Pune',
+      joined: 'Joined Mar 2026',
+      listingCount: 1,
+    ),
+    _AdminUser(
+      id: 'isha',
+      name: 'Isha Verma',
+      email: 'isha@shelfloop.com',
+      phone: '+91 98765 43214',
+      city: 'Bengaluru',
+      joined: 'Joined Apr 2026',
+      listingCount: 1,
+    ),
+    _AdminUser(
+      id: 'dev',
+      name: 'Dev Patel',
+      email: 'dev@shelfloop.com',
+      phone: '+91 98765 43215',
+      city: 'Mumbai',
+      joined: 'Joined May 2026',
+      listingCount: 1,
+    ),
+    _AdminUser(
+      id: 'sana',
+      name: 'Sana Khan',
+      email: 'sana@shelfloop.com',
+      phone: '+91 98765 43216',
+      city: 'Delhi',
+      joined: 'Joined May 2026',
+      listingCount: 1,
+    ),
+  ];
+  final List<_AdminReport> _reports = [
+    _AdminReport(
+      id: 'complaint-handoff',
+      type: _AdminReportType.complaint,
+      title: 'Unclear hand-off arrangements',
+      reporter: 'Nila Student',
+      email: 'nila@example.com',
+      detail:
+          'The other member did not confirm a public pickup location after several messages.',
+      age: 'Today · 9:20 AM',
+    ),
+    _AdminReport(
+      id: 'complaint-account',
+      type: _AdminReportType.complaint,
+      title: 'Repeated unwanted messages',
+      reporter: 'Ravi Reader',
+      email: 'ravi@example.com',
+      detail:
+          'I received repeated messages after asking to stop the conversation.',
+      age: 'Yesterday · 4:10 PM',
+    ),
+    _AdminReport(
+      id: 'product-uniform',
+      type: _AdminReportType.product,
+      title: 'Navy school sweater',
+      reporter: 'Meera Shah',
+      email: 'meera@shelfloop.com',
+      detail:
+          'The item condition may not match the listing description. Please review before keeping it visible.',
+      age: 'Today · 8:45 AM',
+    ),
+  ];
+  final List<_AdminFeedback> _feedback = [
+    _AdminFeedback(
+      id: 'feedback-kind-handoff',
+      name: 'Nila Student',
+      rating: 5,
+      comment: 'Friendly hand-off and the uniform was exactly as described.',
+      age: 'Today',
+    ),
+    _AdminFeedback(
+      id: 'feedback-books',
+      name: 'Ravi Reader',
+      rating: 4,
+      comment: 'Great textbook exchange. Pickup details could be clearer.',
+      age: 'Yesterday',
+    ),
+    _AdminFeedback(
+      id: 'feedback-donation',
+      name: 'Aarav Patel',
+      rating: 3,
+      comment: 'Helpful community, but the response took a few days.',
+      age: '2 days ago',
+    ),
+  ];
   final List<_AdminActivity> _activities = [
     _AdminActivity(
       id: 'activity-request-1',
@@ -52,6 +178,16 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     ),
   ];
   String _selectedReviewFilter = 'Pending';
+  _AdminSection _selectedSection = _AdminSection.overview;
+  final TextEditingController _userSearchController = TextEditingController();
+  String _selectedUserFilter = 'All';
+  String _selectedReportFilter = 'Complaints';
+
+  @override
+  void dispose() {
+    _userSearchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +252,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     BuildContext context,
     List<MarketplaceListing> listings,
   ) {
-    final members = listings.map((listing) => listing.seller).toSet().length;
+    final members = _users.length;
     final pendingReviews = listings
         .where(
           (listing) => _statusFor(listing) == ListingModerationStatus.pending,
@@ -125,11 +261,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     final pendingExchanges = _requestStatuses.values
         .where((status) => status == _ExchangeRequestStatus.pending)
         .length;
-    final visibleReviews = listings.where((listing) {
-      if (_selectedReviewFilter == 'All') return true;
-      return _statusLabel(_statusFor(listing)) == _selectedReviewFilter;
-    }).toList();
-
     return LayoutBuilder(
       builder: (context, constraints) {
         final horizontalPadding = constraints.maxWidth < 600 ? 16.0 : 28.0;
@@ -157,86 +288,686 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                     pendingReviews: pendingReviews,
                     pendingExchanges: pendingExchanges,
                   ),
-                  const SizedBox(height: 30),
-                  _sectionHeader(
-                    context,
-                    title: 'Listing approvals',
-                    subtitle: 'Review community submissions before publishing.',
-                    icon: Icons.fact_check_outlined,
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final filter in _reviewFilters)
-                        ChoiceChip(
-                          key: ValueKey(
-                            'admin-review-filter-${filter.toLowerCase()}',
-                          ),
-                          label: Text(
-                            '$filter ${_reviewCount(listings, filter)}',
-                          ),
-                          selected: _selectedReviewFilter == filter,
-                          onSelected: (_) =>
-                              setState(() => _selectedReviewFilter = filter),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  if (visibleReviews.isEmpty)
-                    _emptyMessage(
-                      context,
-                      'No listings in this review category.',
-                    )
-                  else
-                    for (final listing in visibleReviews) ...[
-                      _reviewCard(context, listing),
-                      const SizedBox(height: 10),
-                    ],
-                  const SizedBox(height: 28),
-                  _sectionHeader(
-                    context,
-                    title: 'Exchange requests',
-                    subtitle:
-                        'Respond to members offering an item in exchange.',
-                    icon: Icons.swap_horiz_rounded,
-                  ),
-                  const SizedBox(height: 14),
-                  ..._exchangeRequests(listings).map(
-                    (request) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _exchangeRequestCard(context, request),
-                    ),
-                  ),
+                  const SizedBox(height: 24),
+                  _buildAdminNavigation(context),
                   const SizedBox(height: 20),
-                  _sectionHeader(
-                    context,
-                    title: 'Recent activity',
-                    subtitle: 'Local demo events and actions taken here.',
-                    icon: Icons.history_rounded,
-                    trailing: _activities.any((activity) => !activity.isRead)
-                        ? TextButton(
-                            key: const ValueKey('admin-mark-activity-read'),
-                            onPressed: _markActivitiesRead,
-                            child: const Text('Mark all read'),
-                          )
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  if (_activities.isEmpty)
-                    _emptyMessage(context, 'No recent activity.')
-                  else
-                    for (final activity in _activities) ...[
-                      _activityCard(context, activity),
-                      const SizedBox(height: 8),
-                    ],
+                  switch (_selectedSection) {
+                    _AdminSection.overview => _buildOverview(
+                      context,
+                      listings,
+                    ),
+                    _AdminSection.approvals => _buildProductApprovals(
+                      context,
+                      listings,
+                    ),
+                    _AdminSection.users => _buildUserManagement(context),
+                    _AdminSection.reports => _buildReportsAndReviews(context),
+                  },
                 ],
               ),
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildAdminNavigation(BuildContext context) {
+    final sections = {
+      _AdminSection.overview: 'Overview',
+      _AdminSection.approvals: 'Product approvals',
+      _AdminSection.users: 'Users',
+      _AdminSection.reports: 'Reports & reviews',
+    };
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final section in _AdminSection.values)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                key: ValueKey('admin-section-${section.name}'),
+                label: Text(sections[section]!),
+                selected: _selectedSection == section,
+                onSelected: (_) => setState(() => _selectedSection = section),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOverview(
+    BuildContext context,
+    List<MarketplaceListing> listings,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeader(
+          context,
+          title: 'Exchange requests',
+          subtitle: 'Respond to members offering an item in exchange.',
+          icon: Icons.swap_horiz_rounded,
+        ),
+        const SizedBox(height: 14),
+        ..._exchangeRequests(listings).map(
+          (request) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _exchangeRequestCard(context, request),
+          ),
+        ),
+        const SizedBox(height: 20),
+        _sectionHeader(
+          context,
+          title: 'Recent activity',
+          subtitle: 'Local demo events and actions taken here.',
+          icon: Icons.history_rounded,
+          trailing: _activities.any((activity) => !activity.isRead)
+              ? TextButton(
+                  key: const ValueKey('admin-mark-activity-read'),
+                  onPressed: _markActivitiesRead,
+                  child: const Text('Mark all read'),
+                )
+              : null,
+        ),
+        const SizedBox(height: 12),
+        if (_activities.isEmpty)
+          _emptyMessage(context, 'No recent activity.')
+        else
+          for (final activity in _activities) ...[
+            _activityCard(context, activity),
+            const SizedBox(height: 8),
+          ],
+      ],
+    );
+  }
+
+  Widget _buildProductApprovals(
+    BuildContext context,
+    List<MarketplaceListing> listings,
+  ) {
+    final visibleReviews = listings.where((listing) {
+      if (_selectedReviewFilter == 'All') return true;
+      return _statusLabel(_statusFor(listing)) == _selectedReviewFilter;
+    }).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeader(
+          context,
+          title: 'Product approvals',
+          subtitle: 'Review community submissions before publishing.',
+          icon: Icons.fact_check_outlined,
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final filter in _reviewFilters)
+              ChoiceChip(
+                key: ValueKey('admin-review-filter-${filter.toLowerCase()}'),
+                label: Text('$filter ${_reviewCount(listings, filter)}'),
+                selected: _selectedReviewFilter == filter,
+                onSelected: (_) =>
+                    setState(() => _selectedReviewFilter = filter),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (visibleReviews.isEmpty)
+          _emptyMessage(context, 'No listings in this review category.')
+        else
+          for (final listing in visibleReviews) ...[
+            _reviewCard(context, listing),
+            const SizedBox(height: 10),
+          ],
+      ],
+    );
+  }
+
+  Widget _buildUserManagement(BuildContext context) {
+    final theme = Theme.of(context);
+    final query = _userSearchController.text.trim().toLowerCase();
+    final filteredUsers = _users.where((user) {
+      final matchesQuery =
+          query.isEmpty ||
+          user.name.toLowerCase().contains(query) ||
+          user.email.toLowerCase().contains(query) ||
+          user.city.toLowerCase().contains(query);
+      final matchesStatus = switch (_selectedUserFilter) {
+        'Active' => !user.isSuspended,
+        'Suspended' => user.isSuspended,
+        _ => true,
+      };
+      return matchesQuery && matchesStatus;
+    }).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeader(
+          context,
+          title: 'User management',
+          subtitle: 'Search profiles and manage community account access.',
+          icon: Icons.manage_accounts_outlined,
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          key: const ValueKey('admin-user-search'),
+          controller: _userSearchController,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: 'Search name, email, or city',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _userSearchController.text.isEmpty
+                ? null
+                : IconButton(
+                    key: const ValueKey('clear-admin-user-search'),
+                    tooltip: 'Clear search',
+                    onPressed: () {
+                      _userSearchController.clear();
+                      setState(() {});
+                    },
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final filter in ['All', 'Active', 'Suspended'])
+              ChoiceChip(
+                key: ValueKey('admin-user-filter-${filter.toLowerCase()}'),
+                label: Text('$filter ${_userCount(filter)}'),
+                selected: _selectedUserFilter == filter,
+                onSelected: (_) =>
+                    setState(() => _selectedUserFilter = filter),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (filteredUsers.isEmpty)
+          _emptyMessage(context, 'No users match that search.')
+        else
+          for (final user in filteredUsers) ...[
+            _userCard(context, user),
+            const SizedBox(height: 10),
+          ],
+        const SizedBox(height: 8),
+        Text(
+          'Demo profile data is stored locally for this session.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+
+  Widget _userCard(BuildContext context, _AdminUser user) {
+    final theme = Theme.of(context);
+    final statusColor = user.isSuspended
+        ? theme.colorScheme.error
+        : Colors.green.shade700;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  backgroundColor: theme.colorScheme.secondaryContainer,
+                  child: Text(
+                    user.name
+                        .split(' ')
+                        .map((part) => part[0])
+                        .take(2)
+                        .join()
+                        .toUpperCase(),
+                    style: TextStyle(
+                      color: theme.colorScheme.onSecondaryContainer,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user.name,
+                        key: ValueKey('admin-user-name-${user.id}'),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        user.email,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Text(
+                    user.isSuspended ? 'Suspended' : 'Active',
+                    key: ValueKey('admin-user-status-${user.id}'),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: statusColor,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 16,
+              runSpacing: 6,
+              children: [
+                _userDetail(Icons.location_on_outlined, user.city),
+                _userDetail(Icons.inventory_2_outlined, '${user.listingCount} listings'),
+                _userDetail(Icons.calendar_month_outlined, user.joined),
+                _userDetail(Icons.phone_outlined, user.phone),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: user.isSuspended
+                  ? FilledButton.icon(
+                      key: ValueKey('activate-user-${user.id}'),
+                      onPressed: () => _setUserSuspended(user, false),
+                      icon: const Icon(Icons.lock_open_rounded),
+                      label: const Text('Activate'),
+                    )
+                  : OutlinedButton.icon(
+                      key: ValueKey('suspend-user-${user.id}'),
+                      onPressed: () => _confirmSuspendUser(user),
+                      icon: const Icon(Icons.block_rounded),
+                      label: const Text('Suspend'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: theme.colorScheme.error,
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _userDetail(IconData icon, String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16),
+        const SizedBox(width: 5),
+        Text(text),
+      ],
+    );
+  }
+
+  int _userCount(String filter) => _users
+      .where(
+        (user) => switch (filter) {
+          'Active' => !user.isSuspended,
+          'Suspended' => user.isSuspended,
+          _ => true,
+        },
+      )
+      .length;
+
+  Widget _buildReportsAndReviews(BuildContext context) {
+    final filterOptions = {
+      'Complaints': _reports
+          .where((report) => report.type == _AdminReportType.complaint)
+          .length,
+      'Reported products': _reports
+          .where((report) => report.type == _AdminReportType.product)
+          .length,
+      'Feedback & ratings': _feedback.length,
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeader(
+          context,
+          title: 'Reports & reviews',
+          subtitle: 'Investigate complaints and moderate community content.',
+          icon: Icons.rate_review_outlined,
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final option in filterOptions.entries)
+              ChoiceChip(
+                key: ValueKey(
+                  'admin-report-filter-${option.key.toLowerCase().replaceAll(RegExp(r'[^a-z]+'), '-')}',
+                ),
+                label: Text('${option.key} ${option.value}'),
+                selected: _selectedReportFilter == option.key,
+                onSelected: (_) =>
+                    setState(() => _selectedReportFilter = option.key),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        if (_selectedReportFilter == 'Feedback & ratings')
+          if (_feedback.isEmpty)
+            _emptyMessage(context, 'No feedback has been submitted.')
+          else
+            for (final feedback in _feedback) ...[
+              _feedbackCard(context, feedback),
+              const SizedBox(height: 10),
+            ]
+        else
+          ..._reportsForSelectedFilter().map(
+            (report) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _reportCard(context, report),
+            ),
+          ),
+      ],
+    );
+  }
+
+  List<_AdminReport> _reportsForSelectedFilter() => _reports
+      .where(
+        (report) => _selectedReportFilter == 'Complaints'
+            ? report.type == _AdminReportType.complaint
+            : report.type == _AdminReportType.product,
+      )
+      .toList();
+
+  Widget _reportCard(BuildContext context, _AdminReport report) {
+    final theme = Theme.of(context);
+    final isProduct = report.type == _AdminReportType.product;
+    final isResolved = report.status == _AdminReportStatus.resolved;
+
+    return Card(
+      key: ValueKey('admin-report-${report.id}'),
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    report.title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                _reportStatusBadge(context, report.status),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              '${isProduct ? 'Reported product' : 'Complaint'} · ${report.age}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${report.reporter} · ${report.email}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(report.detail),
+            if (isProduct) ...[
+              const SizedBox(height: 8),
+              Text(
+                report.isProductRemoved
+                    ? 'Product moderation: Removed from listings'
+                    : 'Product moderation: Visible',
+                key: ValueKey('reported-product-state-${report.id}'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: report.isProductRemoved
+                      ? theme.colorScheme.error
+                      : theme.colorScheme.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: isProduct
+                  ? _productReportActions(report, isResolved)
+                  : [
+                      if (isResolved)
+                        OutlinedButton.icon(
+                          key: ValueKey('reopen-report-${report.id}'),
+                          onPressed: () => _setReportStatus(
+                            report,
+                            _AdminReportStatus.open,
+                            'Complaint reopened',
+                          ),
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Reopen complaint'),
+                        )
+                      else
+                        FilledButton.icon(
+                          key: ValueKey('resolve-report-${report.id}'),
+                          onPressed: () => _setReportStatus(
+                            report,
+                            _AdminReportStatus.resolved,
+                            'Complaint resolved',
+                          ),
+                          icon: const Icon(Icons.check_rounded),
+                          label: const Text('Resolve complaint'),
+                        ),
+                    ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _productReportActions(
+    _AdminReport report,
+    bool isResolved,
+  ) {
+    if (report.isProductRemoved) {
+      return [
+        FilledButton.icon(
+          key: ValueKey('restore-reported-product-${report.id}'),
+          onPressed: () => _moderateReportedProduct(report, remove: false),
+          icon: const Icon(Icons.restore_rounded),
+          label: const Text('Restore product'),
+        ),
+      ];
+    }
+    if (isResolved) {
+      return [
+        OutlinedButton.icon(
+          key: ValueKey('reopen-report-${report.id}'),
+          onPressed: () => _setReportStatus(
+            report,
+            _AdminReportStatus.open,
+            'Product report reopened',
+          ),
+          icon: const Icon(Icons.refresh_rounded),
+          label: const Text('Reopen report'),
+        ),
+      ];
+    }
+    return [
+      FilledButton.icon(
+        key: ValueKey('remove-reported-product-${report.id}'),
+        onPressed: () => _moderateReportedProduct(report, remove: true),
+        icon: const Icon(Icons.remove_circle_outline_rounded),
+        label: const Text('Remove product'),
+        style: FilledButton.styleFrom(
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      ),
+      OutlinedButton.icon(
+        key: ValueKey('keep-reported-product-${report.id}'),
+        onPressed: () => _setReportStatus(
+          report,
+          _AdminReportStatus.resolved,
+          'Reported product reviewed',
+        ),
+        icon: const Icon(Icons.check_rounded),
+        label: const Text('Keep listing'),
+      ),
+    ];
+  }
+
+  Widget _feedbackCard(BuildContext context, _AdminFeedback feedback) {
+    final theme = Theme.of(context);
+    return Card(
+      key: ValueKey('admin-feedback-${feedback.id}'),
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    feedback.name,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Text(feedback.age, style: theme.textTheme.labelSmall),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                for (var index = 0; index < 5; index++)
+                  Icon(
+                    index < feedback.rating
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    size: 19,
+                    color: Colors.amber.shade800,
+                  ),
+                const SizedBox(width: 6),
+                Text('${feedback.rating}.0'),
+                if (feedback.isReviewed) ...[
+                  const SizedBox(width: 8),
+                  const Chip(
+                    visualDensity: VisualDensity.compact,
+                    label: Text('Reviewed'),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              feedback.isHidden ? 'Feedback hidden by moderator.' : feedback.comment,
+              key: ValueKey('feedback-comment-${feedback.id}'),
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              children: [
+                if (!feedback.isReviewed)
+                  OutlinedButton.icon(
+                    key: ValueKey('review-feedback-${feedback.id}'),
+                    onPressed: () => _markFeedbackReviewed(feedback),
+                    icon: const Icon(Icons.done_all_rounded),
+                    label: const Text('Mark reviewed'),
+                  ),
+                OutlinedButton.icon(
+                  key: ValueKey('toggle-feedback-${feedback.id}'),
+                  onPressed: () => _toggleFeedbackHidden(feedback),
+                  icon: Icon(
+                    feedback.isHidden
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                  label: Text(feedback.isHidden ? 'Show feedback' : 'Hide feedback'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _reportStatusBadge(
+    BuildContext context,
+    _AdminReportStatus status,
+  ) {
+    final resolved = status == _AdminReportStatus.resolved;
+    final color = resolved
+        ? Colors.green.shade700
+        : Colors.orange.shade800;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Text(
+        resolved ? 'Resolved' : 'Open',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
     );
   }
 
