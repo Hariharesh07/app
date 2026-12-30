@@ -397,8 +397,36 @@ void main() {
       expect(find.byTooltip('Remove saved item'), findsOneWidget);
       await tester.tap(find.text('Request this donation'));
       await tester.pumpAndSettle();
+      expect(find.text('Request a donation'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('requester-name')),
+        'Nila Student',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('requester-email')),
+        'nila@example.com',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('requester-phone')),
+        '+91 9876543210',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('requester-city')),
+        'Pune',
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('submit-marketplace-request')),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('submit-marketplace-request')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Donation request sent!'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('view-my-requests')));
+      await tester.pumpAndSettle();
       expect(find.text('My Requests'), findsOneWidget);
       expect(find.textContaining('Saved on device'), findsOneWidget);
+      expect(find.text('Requested by Nila Student'), findsOneWidget);
 
       await tester.tap(find.text('Explore').last);
       await tester.pumpAndSettle();
@@ -407,8 +435,44 @@ void main() {
       expect(find.text('Request an exchange'), findsOneWidget);
       await tester.tap(find.text('Request an exchange'));
       await tester.pumpAndSettle();
+      expect(find.text('Share what you can offer.'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('request-offered-title')),
+        'Maths textbook',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('request-offered-details')),
+        'Grade 8 edition in very good condition.',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('requester-name')),
+        'Ravi Reader',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('requester-email')),
+        'ravi@example.com',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('requester-phone')),
+        '+91 9876543211',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('requester-city')),
+        'Pune',
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('submit-marketplace-request')),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('submit-marketplace-request')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Exchange request sent!'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('view-my-requests')));
+      await tester.pumpAndSettle();
       expect(find.text('Science textbook · Grade 8'), findsOneWidget);
       expect(find.textContaining('Saved on device'), findsNWidgets(2));
+      expect(find.text('Offering: Maths textbook'), findsOneWidget);
     },
   );
 
@@ -461,6 +525,30 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Request this donation'));
     await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('requester-name')),
+      'Test Requester',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('requester-email')),
+      'requester@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('requester-phone')),
+      '9876543210',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('requester-city')),
+      'Pune',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('submit-marketplace-request')),
+    );
+    await tester.tap(find.byKey(const ValueKey('submit-marketplace-request')));
+    await tester.pumpAndSettle();
+    expect(find.text('Donation request sent!'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('view-my-requests')));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'request screen layout');
     expect(find.text('Grade 7 maths book'), findsOneWidget);
     expect(find.textContaining('Saved on device'), findsOneWidget);
@@ -474,6 +562,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'profile screen layout');
     expect(find.text('Your ShelfLoop profile'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('open-my-products')));
+    await tester.pumpAndSettle();
+    expect(find.text('My products'), findsOneWidget);
+    expect(find.text('Pending'), findsOneWidget);
+    expect(find.text('Approved 0'), findsOneWidget);
+    expect(find.text('Rejected 0'), findsOneWidget);
+
+    final availabilitySwitch = find.byType(Switch).first;
+    await tester.ensureVisible(availabilitySwitch);
+    await tester.tap(availabilitySwitch);
+    await tester.pumpAndSettle();
+    expect(find.text('Unavailable'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Edit Grade 7 maths book'));
+    await tester.pumpAndSettle();
+    final titleField = find.byKey(const ValueKey('listing-title'));
+    await tester.ensureVisible(titleField);
+    await tester.enterText(titleField, 'Updated maths textbook');
+    await tester.ensureVisible(find.byKey(const ValueKey('publish-listing')));
+    await tester.tap(find.byKey(const ValueKey('publish-listing')));
+    await tester.pumpAndSettle();
+    expect(find.text('Updated maths textbook'), findsOneWidget);
+    expect(find.text('Unavailable'), findsOneWidget);
+
+    await tester.ensureVisible(find.byTooltip('Delete Updated maths textbook'));
+    await tester.tap(find.byTooltip('Delete Updated maths textbook'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('No products uploaded yet.'), findsOneWidget);
   });
 }
 

@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/marketplace_listing.dart';
+import '../../domain/entities/marketplace_request.dart';
 import '../../domain/usecases/get_marketplace_listings.dart';
 import 'listing_detail_page.dart';
 import 'marketplace_navigation_pages.dart';
+import 'request_pages.dart';
 import '../widgets/marketplace_listing_card.dart';
 
 enum _ListingSort { recommended, title, city, condition }
@@ -50,11 +52,14 @@ class _ShelfPageState extends State<ShelfPage> {
       .getMarketplaceListings();
   final Set<String> _savedIds = {};
   final List<MarketplaceListing> _userListings = [];
-  final List<MarketplaceListing> _requests = [];
+  final List<MarketplaceRequest> _requests = [];
   final TextEditingController _searchController = TextEditingController();
   int _selectedDestination = 0;
   String _selectedCategory = 'All';
   String _searchQuery = '';
+  bool _showMyProducts = false;
+  bool _returnToProductsAfterPublish = false;
+  MarketplaceListing? _editingListing;
   String? _selectedSchoolClass;
   String? _selectedUniformSize;
   String? _selectedCondition;
@@ -88,16 +93,34 @@ class _ShelfPageState extends State<ShelfPage> {
                       constraints: const BoxConstraints(maxWidth: 1320),
                       child: switch (_selectedDestination) {
                         0 || 1 => _buildDashboard(context, isWide: isWide),
-                        2 => AddListingPage(onPublish: _publishListing),
+                        2 => AddListingPage(
+                          onPublish: _publishListing,
+                          initialListing: _editingListing,
+                          onCancel: _cancelEditingListing,
+                        ),
                         3 => MyRequestsPage(
                           requests: _requests,
                           onExplore: () => _selectDestination(1),
                         ),
-                        _ => ProfilePage(
-                          savedCount: _savedIds.length,
-                          listingCount: _userListings.length,
-                          requestCount: _requests.length,
-                        ),
+                        _ =>
+                          _showMyProducts
+                              ? MyProductsPage(
+                                  products: _userListings,
+                                  onBack: () =>
+                                      setState(() => _showMyProducts = false),
+                                  onAddProduct: _startAddListing,
+                                  onEdit: _editListing,
+                                  onDelete: _deleteListing,
+                                  onAvailabilityChanged:
+                                      _setListingAvailability,
+                                )
+                              : ProfilePage(
+                                  savedCount: _savedIds.length,
+                                  listingCount: _userListings.length,
+                                  requestCount: _requests.length,
+                                  onManageProducts: () =>
+                                      setState(() => _showMyProducts = true),
+                                ),
                       },
                     ),
                   ),
@@ -803,10 +826,20 @@ class _ShelfPageState extends State<ShelfPage> {
           listing: listing,
           isSaved: _savedIds.contains(listing.id),
           onToggleSaved: () => _toggleSaved(listing),
-          onRequest: () {
-            Navigator.of(context).pop();
-            _addRequest(listing);
-          },
+          onRequest: () => _startRequest(listing),
+        ),
+      ),
+    );
+  }
+
+  void _startRequest(MarketplaceListing listing) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RequestFormPage(
+          listing: listing,
+          onSubmit: _addRequest,
+          onViewRequests: _showRequests,
+          onContinueBrowsing: _showHome,
         ),
       ),
     );
@@ -816,6 +849,9 @@ class _ShelfPageState extends State<ShelfPage> {
     setState(() {
       _selectedDestination = index;
       _showSaved = false;
+      _showMyProducts = false;
+      _editingListing = null;
+      _returnToProductsAfterPublish = false;
     });
   }
 
@@ -823,35 +859,110 @@ class _ShelfPageState extends State<ShelfPage> {
     setState(() {
       _selectedDestination = 1;
       _showSaved = true;
+      _showMyProducts = false;
     });
   }
 
   void _publishListing(MarketplaceListing listing) {
+    final existingIndex = _userListings.indexWhere(
+      (item) => item.id == listing.id,
+    );
+    final wasEditing = existingIndex >= 0;
     setState(() {
-      _userListings.insert(0, listing);
-      _selectedDestination = 0;
-      _selectedCategory = 'All';
-      _searchQuery = '';
-      _searchController.clear();
-      _selectedSchoolClass = null;
-      _selectedUniformSize = null;
-      _selectedCondition = null;
-      _selectedCity = null;
-      _selectedOffer = null;
-      _selectedSort = _ListingSort.recommended;
+      if (existingIndex >= 0) {
+        _userListings[existingIndex] = listing;
+      } else {
+        _userListings.insert(0, listing);
+      }
+
+      final returnToProducts =
+          existingIndex >= 0 || _returnToProductsAfterPublish;
+      _selectedDestination = returnToProducts ? 4 : 0;
+      _showMyProducts = returnToProducts;
+      _editingListing = null;
+      _returnToProductsAfterPublish = false;
+      if (!returnToProducts) {
+        _selectedCategory = 'All';
+        _searchQuery = '';
+        _searchController.clear();
+        _selectedSchoolClass = null;
+        _selectedUniformSize = null;
+        _selectedCondition = null;
+        _selectedCity = null;
+        _selectedOffer = null;
+        _selectedSort = _ListingSort.recommended;
+      }
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Listing added for this session.')),
+      SnackBar(
+        content: Text(
+          wasEditing
+              ? 'Product updated for this session.'
+              : 'Listing saved for this session.',
+        ),
+      ),
     );
   }
 
-  void _addRequest(MarketplaceListing listing) {
+  void _startAddListing() {
     setState(() {
-      if (!_requests.any((request) => request.id == listing.id)) {
-        _requests.insert(0, listing);
+      _editingListing = null;
+      _returnToProductsAfterPublish = true;
+      _selectedDestination = 2;
+    });
+  }
+
+  void _editListing(MarketplaceListing listing) {
+    setState(() {
+      _editingListing = listing;
+      _returnToProductsAfterPublish = true;
+      _selectedDestination = 2;
+    });
+  }
+
+  void _cancelEditingListing() {
+    setState(() {
+      _editingListing = null;
+      _returnToProductsAfterPublish = false;
+      _showMyProducts = true;
+      _selectedDestination = 4;
+    });
+  }
+
+  void _deleteListing(MarketplaceListing listing) {
+    setState(() {
+      _userListings.removeWhere((item) => item.id == listing.id);
+    });
+  }
+
+  void _setListingAvailability(MarketplaceListing listing, bool available) {
+    setState(() {
+      final index = _userListings.indexWhere((item) => item.id == listing.id);
+      if (index >= 0) {
+        _userListings[index] = listing.copyWith(isAvailable: available);
       }
+    });
+  }
+
+  void _addRequest(MarketplaceRequest request) {
+    setState(() {
+      _requests.insert(0, request);
+    });
+  }
+
+  void _showRequests() {
+    setState(() {
       _selectedDestination = 3;
       _showSaved = false;
+      _showMyProducts = false;
+    });
+  }
+
+  void _showHome() {
+    setState(() {
+      _selectedDestination = 0;
+      _showSaved = false;
+      _showMyProducts = false;
     });
   }
 }
