@@ -49,11 +49,18 @@ class _ShelfPageState extends State<ShelfPage> {
   final Set<String> _savedIds = {};
   final List<MarketplaceListing> _userListings = [];
   final List<MarketplaceListing> _requests = [];
+  final TextEditingController _searchController = TextEditingController();
   int _selectedDestination = 0;
   String _selectedCategory = 'All';
   String _searchQuery = '';
 
   bool _showSaved = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -217,7 +224,7 @@ class _ShelfPageState extends State<ShelfPage> {
                 ),
               ),
               const SizedBox(height: 18),
-              _buildSearch(context, isWide: isWide),
+              _buildSearch(context, isWide: isWide, listings: listings),
               const SizedBox(height: 16),
               _buildCategoryFilters(context),
               if (isHome && featured.isNotEmpty) ...[
@@ -384,25 +391,100 @@ class _ShelfPageState extends State<ShelfPage> {
     );
   }
 
-  Widget _buildSearch(BuildContext context, {required bool isWide}) {
+  Widget _buildSearch(
+    BuildContext context, {
+    required bool isWide,
+    required List<MarketplaceListing> listings,
+  }) {
+    final theme = Theme.of(context);
+    final suggestions = _searchSuggestions(listings);
+
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: isWide ? 620 : double.infinity),
-      child: TextField(
-        key: const ValueKey('listing-search'),
-        onChanged: (value) => setState(() => _searchQuery = value),
-        decoration: InputDecoration(
-          hintText: 'Search uniforms, books, supplies...',
-          prefixIcon: const Icon(Icons.search_rounded),
-          suffixIcon: _searchQuery.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: 'Clear search',
-                  onPressed: () => setState(() => _searchQuery = ''),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const ValueKey('listing-search'),
+            controller: _searchController,
+            textInputAction: TextInputAction.search,
+            onChanged: (value) => setState(() => _searchQuery = value),
+            decoration: InputDecoration(
+              hintText: 'Search uniforms, textbooks, supplies...',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _searchQuery.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+            ),
+          ),
+          if (suggestions.isNotEmpty)
+            Card(
+              margin: const EdgeInsets.only(top: 8),
+              elevation: 1,
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final suggestion in suggestions)
+                    ListTile(
+                      key: ValueKey(
+                        'search-suggestion-${_suggestionKey(suggestion)}',
+                      ),
+                      dense: true,
+                      leading: Icon(
+                        suggestion == 'Uniforms' || suggestion == 'Textbooks'
+                            ? Icons.category_outlined
+                            : Icons.search_rounded,
+                        color: theme.colorScheme.primary,
+                      ),
+                      title: Text(suggestion),
+                      onTap: () => _selectSearchSuggestion(suggestion),
+                    ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
+  }
+
+  List<String> _searchSuggestions(List<MarketplaceListing> listings) {
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isEmpty) return const [];
+
+    final candidates = <String>[
+      'Uniforms',
+      'Textbooks',
+      for (final listing in listings) listing.title,
+    ];
+    return candidates
+        .where(
+          (candidate) =>
+              candidate.toLowerCase() != query &&
+              candidate.toLowerCase().contains(query),
+        )
+        .toSet()
+        .take(5)
+        .toList();
+  }
+
+  String _suggestionKey(String suggestion) =>
+      suggestion.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-');
+
+  void _selectSearchSuggestion(String suggestion) {
+    _searchController.value = TextEditingValue(
+      text: suggestion,
+      selection: TextSelection.collapsed(offset: suggestion.length),
+    );
+    FocusScope.of(context).unfocus();
+    setState(() => _searchQuery = suggestion);
   }
 
   Widget _buildCategoryFilters(BuildContext context) {
@@ -555,11 +637,17 @@ class _ShelfPageState extends State<ShelfPage> {
     }
 
     final query = _searchQuery.trim().toLowerCase();
+    final categoryName = switch (listing.category) {
+      ListingCategory.uniform => 'uniforms',
+      ListingCategory.textbook => 'textbooks',
+      ListingCategory.supplies => 'school supplies',
+    };
     return query.isEmpty ||
         listing.title.toLowerCase().contains(query) ||
         listing.description.toLowerCase().contains(query) ||
         listing.city.toLowerCase().contains(query) ||
-        listing.seller.toLowerCase().contains(query);
+        listing.seller.toLowerCase().contains(query) ||
+        categoryName.contains(query);
   }
 
   void _toggleSaved(MarketplaceListing listing) {
@@ -604,6 +692,7 @@ class _ShelfPageState extends State<ShelfPage> {
       _selectedDestination = 0;
       _selectedCategory = 'All';
       _searchQuery = '';
+      _searchController.clear();
     });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Listing added for this session.')),

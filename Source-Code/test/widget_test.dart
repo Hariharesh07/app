@@ -255,17 +255,39 @@ void main() {
     expect(find.text('School uniform set'), findsOneWidget);
     expect(find.text('English reader · Grade 6'), findsOneWidget);
 
+    final searchField = find.byKey(const ValueKey('listing-search'));
+    await tester.enterText(searchField, 'uni');
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('search-suggestion-uniforms')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('search-suggestion-uniforms')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(searchField).controller!.text, 'Uniforms');
+    expect(
+      find.byKey(const ValueKey('search-suggestion-uniforms')),
+      findsNothing,
+    );
+    expect(find.text('School uniform set'), findsOneWidget);
+    expect(find.text('Science textbook · Grade 8'), findsNothing);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(searchField).controller!.text, isEmpty);
+    expect(find.text('Science textbook · Grade 8'), findsOneWidget);
+
     await tester.tap(find.text('Textbooks'));
     await tester.pumpAndSettle();
     expect(find.text('School uniform set'), findsNothing);
     expect(find.text('Science textbook · Grade 8'), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const ValueKey('listing-search')),
-      'Grade 8',
-    );
+    await tester.enterText(searchField, 'Grade 8');
     await tester.pumpAndSettle();
-    expect(find.text('Science textbook · Grade 8'), findsOneWidget);
+    expect(find.text('Science textbook · Grade 8'), findsNWidgets(2));
+    expect(
+      find.byKey(const ValueKey('search-suggestion-science-textbook-grade-8')),
+      findsOneWidget,
+    );
     expect(find.text('English reader · Grade 6'), findsNothing);
 
     await tester.tap(find.text('All').first);
@@ -380,13 +402,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Request this donation'));
     await tester.pumpAndSettle();
-    final requestScreenError = tester.takeException();
-    if (requestScreenError is FlutterError) {
-      for (final diagnostic in requestScreenError.diagnostics) {
-        debugPrint(diagnostic.toString());
-      }
-    }
-    expect(requestScreenError, isNull, reason: 'request screen layout');
+    expect(tester.takeException(), isNull, reason: 'request screen layout');
     expect(find.text('Grade 7 maths book'), findsOneWidget);
     expect(find.textContaining('Saved on device'), findsOneWidget);
 

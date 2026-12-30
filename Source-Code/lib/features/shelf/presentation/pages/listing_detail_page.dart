@@ -99,32 +99,20 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Row(
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
                     children: [
-                      Icon(
+                      _buildListingMetadata(
+                        context,
                         Icons.location_on_outlined,
-                        size: 19,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
                         listing.city,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
                       ),
-                      const SizedBox(width: 12),
-                      Icon(
+                      _buildListingMetadata(
+                        context,
                         Icons.verified_outlined,
-                        size: 18,
-                        color: theme.colorScheme.tertiary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
                         'Community listing',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        color: theme.colorScheme.tertiary,
                       ),
                     ],
                   ),
@@ -348,6 +336,32 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
       label,
       style: Theme.of(context).textTheme.titleMedium
           ?.copyWith(fontWeight: FontWeight.w800),
+    );
+  }
+
+  Widget _buildListingMetadata(
+    BuildContext context,
+    IconData icon,
+    String label, {
+    Color? color,
+  }) {
+    final theme = Theme.of(context);
+    final foreground = color ?? theme.colorScheme.onSurfaceVariant;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 19, color: foreground),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(color: foreground),
+          ),
+        ),
+      ],
     );
   }
 
