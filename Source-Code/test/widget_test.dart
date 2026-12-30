@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shelfloop/app/shelfloop_app.dart';
-import 'package:shelfloop/features/shelf/data/datasources/sample_book_data_source.dart';
-import 'package:shelfloop/features/shelf/data/repositories/shelf_repository_impl.dart';
-import 'package:shelfloop/features/shelf/domain/usecases/get_shelf_books.dart';
 import 'package:shelfloop/features/auth/presentation/pages/auth_entry_page.dart';
 import 'package:shelfloop/features/auth/presentation/pages/registration_page.dart';
+import 'package:shelfloop/features/shelf/data/datasources/sample_marketplace_data_source.dart';
+import 'package:shelfloop/features/shelf/data/repositories/marketplace_repository_impl.dart';
+import 'package:shelfloop/features/shelf/domain/usecases/get_marketplace_listings.dart';
+import 'package:shelfloop/features/shelf/presentation/pages/shelf_page.dart';
 
 void main() {
   testWidgets('onboarding advances through topics to account selection', (
@@ -220,9 +221,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: AuthEntryPage(
-          getShelfBooks: GetShelfBooks(
-            ShelfRepositoryImpl(SampleBookDataSource()),
-          ),
+          getMarketplaceListings: _createGetMarketplaceListings(),
         ),
       ),
     );
@@ -236,10 +235,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Welcome to ShelfLoop'), findsOneWidget);
   });
+
+  testWidgets('marketplace dashboard shows and filters featured listings', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(MaterialApp(home: _createShelfPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Good things find their next home.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('listing-search')), findsOneWidget);
+    expect(find.text('Featured for you'), findsOneWidget);
+    expect(find.text('Latest listings'), findsOneWidget);
+    expect(find.text('School uniform set'), findsOneWidget);
+    expect(find.text('English reader · Grade 6'), findsOneWidget);
+
+    await tester.tap(find.text('Textbooks'));
+    await tester.pumpAndSettle();
+    expect(find.text('School uniform set'), findsNothing);
+    expect(find.text('Science textbook · Grade 8'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('listing-search')),
+      'Grade 8',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Science textbook · Grade 8'), findsOneWidget);
+    expect(find.text('English reader · Grade 6'), findsNothing);
+
+    await tester.tap(find.text('All').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save item').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Saved').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Your saved finds'), findsOneWidget);
+    expect(find.text('School uniform set'), findsOneWidget);
+  });
 }
 
 ShelfLoopApp _createApp() {
-  return ShelfLoopApp(
-    getShelfBooks: GetShelfBooks(ShelfRepositoryImpl(SampleBookDataSource())),
+  return ShelfLoopApp(getMarketplaceListings: _createGetMarketplaceListings());
+}
+
+ShelfPage _createShelfPage() {
+  return ShelfPage(getMarketplaceListings: _createGetMarketplaceListings());
+}
+
+GetMarketplaceListings _createGetMarketplaceListings() {
+  return GetMarketplaceListings(
+    MarketplaceRepositoryImpl(SampleMarketplaceDataSource()),
   );
 }

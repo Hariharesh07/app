@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../auth/presentation/pages/auth_entry_page.dart';
 import '../../../../core/widgets/shelfloop_logo.dart';
-import '../../domain/usecases/get_shelf_books.dart';
+import '../../domain/usecases/get_marketplace_listings.dart';
 
 class OnboardingPage extends StatefulWidget {
-  const OnboardingPage({required this.getShelfBooks, super.key});
+  const OnboardingPage({required this.getMarketplaceListings, super.key});
 
-  final GetShelfBooks getShelfBooks;
+  final GetMarketplaceListings getMarketplaceListings;
 
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();
@@ -309,8 +309,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
   void _openShelf() {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
-        builder: (context) =>
-            AuthEntryPage(getShelfBooks: widget.getShelfBooks),
+        builder: (context) => AuthEntryPage(
+          getMarketplaceListings: widget.getMarketplaceListings,
+        ),
       ),
     );
   }

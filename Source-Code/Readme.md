@@ -23,9 +23,9 @@ For Android, start an emulator or connect a device and run `flutter run`.
 - `app/` — app composition and theme.
 - `core/` — shared design-system values.
 - `features/auth/presentation/` — role selection, validated sign-in, and registration forms.
-- `features/shelf/domain/` — book entity, repository contract, and use case.
-- `features/shelf/data/` — sample data source and repository implementation.
-- `features/shelf/presentation/` — responsive screens and reusable widgets.
+- `features/shelf/domain/` — marketplace listing entities, repository contracts, and use cases.
+- `features/shelf/data/` — sample listing source and repository implementation.
+- `features/shelf/presentation/` — responsive marketplace dashboard and reusable widgets.
 
 The sample source can be replaced by an API or local database by implementing
 `ShelfRepository`; presentation code depends on the domain contract, not the data source.

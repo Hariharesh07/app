@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/widgets/shelfloop_logo.dart';
-import '../../domain/usecases/get_shelf_books.dart';
+import '../../domain/usecases/get_marketplace_listings.dart';
 import 'onboarding_page.dart';
 
 class ShelfLoopSplash extends StatefulWidget {
-  const ShelfLoopSplash({required this.getShelfBooks, super.key});
+  const ShelfLoopSplash({required this.getMarketplaceListings, super.key});
 
-  final GetShelfBooks getShelfBooks;
+  final GetMarketplaceListings getMarketplaceListings;
 
   @override
   State<ShelfLoopSplash> createState() => _ShelfLoopSplashState();
@@ -46,8 +46,9 @@ class _ShelfLoopSplashState extends State<ShelfLoopSplash>
     await Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 450),
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            OnboardingPage(getShelfBooks: widget.getShelfBooks),
+        pageBuilder: (context, animation, secondaryAnimation) => OnboardingPage(
+          getMarketplaceListings: widget.getMarketplaceListings,
+        ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           final curved = CurvedAnimation(
             parent: animation,

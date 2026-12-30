@@ -1,14 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/entities/book.dart';
-import '../../domain/usecases/get_shelf_books.dart';
-import '../widgets/book_card.dart';
-import '../widgets/section_heading.dart';
+import '../../domain/entities/marketplace_listing.dart';
+import '../../domain/usecases/get_marketplace_listings.dart';
+import '../widgets/marketplace_listing_card.dart';
 
 class ShelfPage extends StatefulWidget {
-  const ShelfPage({required this.getShelfBooks, super.key});
+  const ShelfPage({required this.getMarketplaceListings, super.key});
 
-  final GetShelfBooks getShelfBooks;
+  final GetMarketplaceListings getMarketplaceListings;
 
   @override
   State<ShelfPage> createState() => _ShelfPageState();
@@ -16,16 +15,40 @@ class ShelfPage extends StatefulWidget {
 
 class _ShelfPageState extends State<ShelfPage> {
   static const _destinations = [
-    _Destination('My shelf', Icons.auto_stories_outlined),
-    _Destination('Discover', Icons.explore_outlined),
+    _Destination('Explore', Icons.explore_outlined),
+    _Destination('Saved', Icons.favorite_border_rounded),
     _Destination('Swaps', Icons.swap_horiz_rounded),
     _Destination('Profile', Icons.person_outline_rounded),
   ];
 
-  late final Future<List<Book>> _booksFuture = widget.getShelfBooks();
+  static const _categories = [
+    _CategoryFilter('All', null, Icons.grid_view_rounded),
+    _CategoryFilter(
+      'Uniforms',
+      ListingCategory.uniform,
+      Icons.checkroom_rounded,
+    ),
+    _CategoryFilter(
+      'Textbooks',
+      ListingCategory.textbook,
+      Icons.menu_book_rounded,
+    ),
+    _CategoryFilter(
+      'School supplies',
+      ListingCategory.supplies,
+      Icons.backpack_rounded,
+    ),
+    _CategoryFilter('Free finds', null, Icons.volunteer_activism_rounded),
+  ];
+
+  late final Future<List<MarketplaceListing>> _listingsFuture = widget
+      .getMarketplaceListings();
+  final Set<String> _savedIds = {};
   int _selectedDestination = 0;
-  String _selectedCategory = 'All books';
+  String _selectedCategory = 'All';
   String _searchQuery = '';
+
+  bool get _showSaved => _selectedDestination == 1;
 
   @override
   Widget build(BuildContext context) {
@@ -42,9 +65,9 @@ class _ShelfPageState extends State<ShelfPage> {
                 Expanded(
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1220),
-                      child: _selectedDestination == 0
-                          ? _buildShelf(context, isWide: isWide)
+                      constraints: const BoxConstraints(maxWidth: 1320),
+                      child: _selectedDestination < 2
+                          ? _buildDashboard(context, isWide: isWide)
                           : _buildComingSoon(context),
                     ),
                   ),
@@ -106,18 +129,28 @@ class _ShelfPageState extends State<ShelfPage> {
     );
   }
 
-  Widget _buildShelf(BuildContext context, {required bool isWide}) {
-    final horizontalPadding = isWide ? 36.0 : 20.0;
+  Widget _buildDashboard(BuildContext context, {required bool isWide}) {
     final theme = Theme.of(context);
+    final padding = isWide ? 36.0 : 20.0;
 
-    return FutureBuilder<List<Book>>(
-      future: _booksFuture,
+    return FutureBuilder<List<MarketplaceListing>>(
+      future: _listingsFuture,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Text('We couldn’t load your shelf. Please try again.'),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.cloud_off_rounded, size: 40),
+                  const SizedBox(height: 12),
+                  Text(
+                    'We couldn’t load listings just now. Please try again.',
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
             ),
           );
         }
@@ -126,78 +159,74 @@ class _ShelfPageState extends State<ShelfPage> {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final books = snapshot.data!;
-        final categories = [
-          'All books',
-          ...books.map((book) => book.category).toSet(),
-        ];
-        final filteredBooks = books.where((book) {
-          final matchesCategory =
-              _selectedCategory == 'All books' ||
-              book.category == _selectedCategory;
-          final query = _searchQuery.trim().toLowerCase();
-          final matchesQuery =
-              query.isEmpty ||
-              book.title.toLowerCase().contains(query) ||
-              book.author.toLowerCase().contains(query);
-          return matchesCategory && matchesQuery;
-        }).toList();
+        final listings = snapshot.data!;
+        final visibleListings = listings.where(_matchesFilters).toList();
+        final featured = visibleListings
+            .where((listing) => listing.isFeatured)
+            .toList();
+        final latest = visibleListings
+            .where((listing) => !listing.isFeatured)
+            .toList();
 
         return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            horizontalPadding,
-            28,
-            horizontalPadding,
-            36,
-          ),
+          padding: EdgeInsets.fromLTRB(padding, 22, padding, 36),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildTopBar(context, isWide: isWide),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
+              if (!_showSaved) _buildWelcomeBanner(context, isWide: isWide),
+              if (!_showSaved) const SizedBox(height: 28),
               Text(
-                'Your reading, in a good place.',
-                style: theme.textTheme.headlineMedium?.copyWith(
+                _showSaved ? 'Your saved finds' : 'Find your next good thing',
+                style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
-                  height: 1.15,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 7),
               Text(
-                'A little progress adds up. Pick up where you left off.',
+                _showSaved ? 'All the listings you’ve saved, together.' : 'Search nearby uniforms, textbooks, and school essentials.',
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 24),
-              _buildReadingHighlight(context, books),
-              const SizedBox(height: 32),
-              SectionHeading(
-                title: 'Your shelf',
-                actionLabel: 'Add a book',
-                onAction: () => _showAddBookMessage(context),
-              ),
-              const SizedBox(height: 12),
-              _buildSearch(context, isWide: isWide),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final category in categories)
-                    FilterChip(
-                      label: Text(category),
-                      selected: category == _selectedCategory,
-                      onSelected: (_) =>
-                          setState(() => _selectedCategory = category),
-                    ),
-                ],
-              ),
               const SizedBox(height: 18),
-              if (filteredBooks.isEmpty)
-                _buildEmptySearch(context)
+              _buildSearch(context, isWide: isWide),
+              const SizedBox(height: 16),
+              _buildCategoryFilters(context),
+              if (!_showSaved && featured.isNotEmpty) ...[
+                const SizedBox(height: 28),
+                _buildSectionTitle(
+                  context,
+                  title: 'Featured for you',
+                  trailing: 'Handpicked nearby',
+                ),
+                const SizedBox(height: 14),
+                _buildFeaturedListings(featured),
+              ],
+              const SizedBox(height: 28),
+              _buildSectionTitle(
+                context,
+                title: _showSaved ? 'Saved listings' : 'Latest listings',
+                trailing: '${visibleListings.length} finds',
+              ),
+              const SizedBox(height: 14),
+              if (visibleListings.isEmpty)
+                _buildEmptyState(context)
+              else if (_showSaved)
+                _buildListingGrid(
+                  visibleListings,
+                  isWide: isWide,
+                  columns: isWide ? 3 : 2,
+                )
+              else if (latest.isEmpty)
+                _buildEmptyState(context)
               else
-                _buildBookGrid(filteredBooks, isWide: isWide),
+                _buildListingGrid(
+                  latest,
+                  isWide: isWide,
+                  columns: isWide ? 3 : 2,
+                ),
             ],
           ),
         );
@@ -206,29 +235,35 @@ class _ShelfPageState extends State<ShelfPage> {
   }
 
   Widget _buildTopBar(BuildContext context, {required bool isWide}) {
+    final theme = Theme.of(context);
+
     return Row(
       children: [
         if (!isWide) ...[
-          Icon(
-            Icons.auto_stories_rounded,
-            color: Theme.of(context).colorScheme.primary,
-          ),
+          Icon(Icons.auto_stories_rounded, color: theme.colorScheme.primary),
           const SizedBox(width: 8),
           Text(
             'ShelfLoop',
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w800),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ] else
           const Spacer(),
         const Spacer(),
+        IconButton(
+          tooltip: 'Saved listings',
+          onPressed: () => _selectDestination(1),
+          icon: const Icon(Icons.favorite_border_rounded),
+        ),
+        const SizedBox(width: 8),
         CircleAvatar(
           radius: 21,
-          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+          backgroundColor: theme.colorScheme.secondaryContainer,
           child: Text(
-            'A',
+            'S',
             style: TextStyle(
-              color: Theme.of(context).colorScheme.onPrimaryContainer,
+              color: theme.colorScheme.onSecondaryContainer,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -237,91 +272,81 @@ class _ShelfPageState extends State<ShelfPage> {
     );
   }
 
-  Widget _buildReadingHighlight(BuildContext context, List<Book> books) {
+  Widget _buildWelcomeBanner(BuildContext context, {required bool isWide}) {
     final theme = Theme.of(context);
-    final currentBook = books
-        .where((book) => book.progress != null)
-        .firstOrNull;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(22),
+      padding: EdgeInsets.all(isWide ? 28 : 22),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [theme.colorScheme.secondary, theme.colorScheme.primary],
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(26),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final compact = constraints.maxWidth < 480;
-          final bookInfo = Column(
+          final compact = constraints.maxWidth < 500;
+          final message = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'CURRENTLY READING',
+                'WELCOME TO YOUR COMMUNITY',
                 style: theme.textTheme.labelMedium?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.78),
-                  letterSpacing: 1.2,
-                  fontWeight: FontWeight.w700,
+                  color: Colors.white.withValues(alpha: 0.8),
+                  letterSpacing: 1.15,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 10),
               Text(
-                currentBook?.title ?? 'Choose your next read',
-                style: theme.textTheme.titleLarge?.copyWith(
+                'Good things find their next home.',
+                style: theme.textTheme.headlineSmall?.copyWith(
                   color: Colors.white,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
+                  height: 1.12,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               Text(
-                currentBook?.author ?? 'Your next chapter is waiting.',
+                'Swap a textbook, pass on a uniform, or give something away.',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.82),
+                  color: Colors.white.withValues(alpha: 0.88),
+                  height: 1.4,
                 ),
               ),
             ],
           );
-          final progress = Column(
-            crossAxisAlignment: compact
-                ? CrossAxisAlignment.start
-                : CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${((currentBook?.progress ?? 0) * 100).round()}%',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 6),
-              SizedBox(
-                width: 120,
-                child: LinearProgressIndicator(
-                  value: currentBook?.progress ?? 0,
-                  minHeight: 6,
-                  borderRadius: BorderRadius.circular(8),
-                  backgroundColor: Colors.white.withValues(alpha: 0.24),
-                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              ),
-            ],
+          final art = Container(
+            width: 96,
+            height: 96,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(26),
+            ),
+            child: const Icon(
+              Icons.volunteer_activism_rounded,
+              color: Colors.white,
+              size: 52,
+            ),
           );
 
           if (compact) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [bookInfo, const SizedBox(height: 20), progress],
+            return Row(
+              children: [
+                Expanded(child: message),
+                const SizedBox(width: 12),
+                art,
+              ],
             );
           }
           return Row(
             children: [
-              Expanded(child: bookInfo),
-              const SizedBox(width: 20),
-              progress,
+              Expanded(child: message),
+              const SizedBox(width: 24),
+              art,
             ],
           );
         },
@@ -331,58 +356,154 @@ class _ShelfPageState extends State<ShelfPage> {
 
   Widget _buildSearch(BuildContext context, {required bool isWide}) {
     return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: isWide ? 420 : double.infinity),
+      constraints: BoxConstraints(maxWidth: isWide ? 620 : double.infinity),
       child: TextField(
+        key: const ValueKey('listing-search'),
         onChanged: (value) => setState(() => _searchQuery = value),
-        decoration: const InputDecoration(
-          hintText: 'Search your books',
-          prefixIcon: Icon(Icons.search_rounded),
+        decoration: InputDecoration(
+          hintText: 'Search uniforms, books, supplies...',
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: _searchQuery.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: () => setState(() => _searchQuery = ''),
+                  icon: const Icon(Icons.close_rounded),
+                ),
         ),
       ),
     );
   }
 
-  Widget _buildBookGrid(List<Book> books, {required bool isWide}) {
+  Widget _buildCategoryFilters(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final category in _categories) ...[
+            Padding(
+              padding: const EdgeInsets.only(right: 9),
+              child: ChoiceChip(
+                avatar: Icon(
+                  category.icon,
+                  size: 17,
+                  color: _selectedCategory == category.label
+                      ? theme.colorScheme.onSecondaryContainer
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+                label: Text(category.label),
+                selected: _selectedCategory == category.label,
+                onSelected: (_) =>
+                    setState(() => _selectedCategory = category.label),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(
+    BuildContext context, {
+    required String title,
+    required String trailing,
+  }) {
+    final theme = Theme.of(context);
+
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        Text(
+          trailing,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFeaturedListings(List<MarketplaceListing> listings) {
+    return SizedBox(
+      height: 286,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: listings.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 14),
+        itemBuilder: (context, index) =>
+            SizedBox(width: 258, child: _buildCard(listings[index])),
+      ),
+    );
+  }
+
+  Widget _buildListingGrid(
+    List<MarketplaceListing> listings, {
+    required bool isWide,
+    required int columns,
+  }) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final columns = width >= 1050
-            ? 5
-            : width >= 780
-            ? 4
-            : width >= 560
-            ? 3
-            : 2;
-
+        final count = constraints.maxWidth < 410 ? 1 : columns;
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: books.length,
+          itemCount: listings.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
+            crossAxisCount: count,
             crossAxisSpacing: 14,
             mainAxisSpacing: 14,
-            childAspectRatio: width < 380 ? 0.65 : 0.72,
+            childAspectRatio: count == 1
+                ? (constraints.maxWidth < 340 ? 0.92 : 1.02)
+                : isWide
+                ? 0.78
+                : 0.72,
           ),
-          itemBuilder: (context, index) => BookCard(book: books[index]),
+          itemBuilder: (context, index) => _buildCard(listings[index]),
         );
       },
     );
   }
 
-  Widget _buildEmptySearch(BuildContext context) {
+  Widget _buildCard(MarketplaceListing listing) {
+    return MarketplaceListingCard(
+      listing: listing,
+      isSaved: _savedIds.contains(listing.id),
+      onTap: () => _showListingDetails(listing),
+      onToggleSaved: () => _toggleSaved(listing),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 42),
+      padding: const EdgeInsets.symmetric(vertical: 36),
       child: Center(
         child: Column(
           children: [
             Icon(
-              Icons.search_off_rounded,
-              size: 38,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              _showSaved
+                  ? Icons.favorite_border_rounded
+                  : Icons.search_off_rounded,
+              size: 40,
+              color: theme.colorScheme.secondary,
             ),
-            const SizedBox(height: 10),
-            Text('No books match that search.'),
+            const SizedBox(height: 12),
+            Text(
+              _showSaved
+                  ? 'Save a listing to find it here.'
+                  : 'No listings match that search yet.',
+              style: theme.textTheme.bodyLarge,
+              textAlign: TextAlign.center,
+            ),
           ],
         ),
       ),
@@ -419,16 +540,92 @@ class _ShelfPageState extends State<ShelfPage> {
     );
   }
 
-  void _selectDestination(int index) {
-    setState(() => _selectedDestination = index);
+  bool _matchesFilters(MarketplaceListing listing) {
+    if (_showSaved && !_savedIds.contains(listing.id)) return false;
+
+    final category = _categories.firstWhere(
+      (filter) => filter.label == _selectedCategory,
+    );
+    if (category.category != null && listing.category != category.category) {
+      return false;
+    }
+    if (_selectedCategory == 'Free finds' &&
+        listing.offer != ListingOffer.free) {
+      return false;
+    }
+
+    final query = _searchQuery.trim().toLowerCase();
+    return query.isEmpty ||
+        listing.title.toLowerCase().contains(query) ||
+        listing.description.toLowerCase().contains(query) ||
+        listing.city.toLowerCase().contains(query) ||
+        listing.seller.toLowerCase().contains(query);
   }
 
-  void _showAddBookMessage(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Book entry is ready to connect to your data source.'),
+  void _toggleSaved(MarketplaceListing listing) {
+    setState(() {
+      if (!_savedIds.add(listing.id)) _savedIds.remove(listing.id);
+    });
+  }
+
+  void _showListingDetails(MarketplaceListing listing) {
+    final theme = Theme.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                listing.title,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(listing.description),
+              const SizedBox(height: 14),
+              Text(
+                '${listing.condition} · ${listing.city} · Listed by ${listing.seller}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    ScaffoldMessenger.of(this.context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Requests will be available when community messaging is connected.',
+                        ),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    listing.offer == ListingOffer.free
+                        ? 'Ask about this free item'
+                        : 'Request an exchange',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
+  }
+
+  void _selectDestination(int index) {
+    setState(() => _selectedDestination = index);
   }
 }
 
@@ -436,5 +633,13 @@ class _Destination {
   const _Destination(this.label, this.icon);
 
   final String label;
+  final IconData icon;
+}
+
+class _CategoryFilter {
+  const _CategoryFilter(this.label, this.category, this.icon);
+
+  final String label;
+  final ListingCategory? category;
   final IconData icon;
 }

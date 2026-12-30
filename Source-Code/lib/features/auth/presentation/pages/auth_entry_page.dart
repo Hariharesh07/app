@@ -1,16 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/widgets/shelfloop_logo.dart';
-import '../../../shelf/domain/usecases/get_shelf_books.dart';
+import '../../../shelf/domain/usecases/get_marketplace_listings.dart';
 import '../../../shelf/presentation/pages/shelf_page.dart';
 import 'registration_page.dart';
 
 enum AccountRole { student, admin }
 
 class AuthEntryPage extends StatelessWidget {
-  const AuthEntryPage({required this.getShelfBooks, super.key});
+  const AuthEntryPage({required this.getMarketplaceListings, super.key});
 
-  final GetShelfBooks getShelfBooks;
+  final GetMarketplaceListings getMarketplaceListings;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +69,9 @@ class AuthEntryPage extends StatelessWidget {
                   TextButton.icon(
                     onPressed: () => Navigator.of(context).pushReplacement(
                       MaterialPageRoute<void>(
-                        builder: (_) => ShelfPage(getShelfBooks: getShelfBooks),
+                        builder: (_) => ShelfPage(
+                          getMarketplaceListings: getMarketplaceListings,
+                        ),
                       ),
                     ),
                     icon: const Icon(Icons.arrow_forward_rounded, size: 18),
