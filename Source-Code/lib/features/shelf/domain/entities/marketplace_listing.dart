@@ -14,6 +14,8 @@ class MarketplaceListing {
     required this.seller,
     required this.coverColorValue,
     required this.isFeatured,
+    this.schoolClass,
+    this.uniformSize,
   });
 
   final String id;
@@ -26,4 +28,6 @@ class MarketplaceListing {
   final String seller;
   final int coverColorValue;
   final bool isFeatured;
+  final String? schoolClass;
+  final String? uniformSize;
 }

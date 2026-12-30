@@ -6,6 +6,8 @@ import 'listing_detail_page.dart';
 import 'marketplace_navigation_pages.dart';
 import '../widgets/marketplace_listing_card.dart';
 
+enum _ListingSort { recommended, title, city, condition }
+
 class ShelfPage extends StatefulWidget {
   const ShelfPage({required this.getMarketplaceListings, super.key});
 
@@ -53,6 +55,12 @@ class _ShelfPageState extends State<ShelfPage> {
   int _selectedDestination = 0;
   String _selectedCategory = 'All';
   String _searchQuery = '';
+  String? _selectedSchoolClass;
+  String? _selectedUniformSize;
+  String? _selectedCondition;
+  String? _selectedCity;
+  ListingOffer? _selectedOffer;
+  _ListingSort _selectedSort = _ListingSort.recommended;
 
   bool _showSaved = false;
 
@@ -186,6 +194,7 @@ class _ShelfPageState extends State<ShelfPage> {
 
         final listings = [..._userListings, ...snapshot.data!];
         final visibleListings = listings.where(_matchesFilters).toList();
+        _sortListings(visibleListings);
         final featured = visibleListings
             .where((listing) => listing.isFeatured)
             .toList();
@@ -226,8 +235,10 @@ class _ShelfPageState extends State<ShelfPage> {
               const SizedBox(height: 18),
               _buildSearch(context, isWide: isWide, listings: listings),
               const SizedBox(height: 16),
-              _buildCategoryFilters(context),
-              if (isHome && featured.isNotEmpty) ...[
+              _buildCategoryFilters(context, listings: listings),
+              if (isHome &&
+                  featured.isNotEmpty &&
+                  _selectedSort == _ListingSort.recommended) ...[
                 const SizedBox(height: 28),
                 _buildSectionTitle(
                   context,
@@ -243,14 +254,18 @@ class _ShelfPageState extends State<ShelfPage> {
                 title: _showSaved
                     ? 'Saved listings'
                     : isHome
-                    ? 'Latest listings'
+                    ? _selectedSort == _ListingSort.recommended
+                          ? 'Latest listings'
+                          : 'Sorted results'
                     : 'All listings',
                 trailing: '${visibleListings.length} finds',
               ),
               const SizedBox(height: 14),
               if (visibleListings.isEmpty)
                 _buildEmptyState(context)
-              else if (_showSaved || !isHome)
+              else if (_showSaved ||
+                  !isHome ||
+                  _selectedSort != _ListingSort.recommended)
                 _buildListingGrid(
                   visibleListings,
                   isWide: isWide,
@@ -487,34 +502,187 @@ class _ShelfPageState extends State<ShelfPage> {
     setState(() => _searchQuery = suggestion);
   }
 
-  Widget _buildCategoryFilters(BuildContext context) {
+  Widget _buildCategoryFilters(
+    BuildContext context, {
+    required List<MarketplaceListing> listings,
+  }) {
     final theme = Theme.of(context);
+    final activeFilterCount =
+        (_selectedCategory == 'All' ? 0 : 1) +
+        (_selectedSchoolClass == null ? 0 : 1) +
+        (_selectedUniformSize == null ? 0 : 1) +
+        (_selectedCondition == null ? 0 : 1) +
+        (_selectedCity == null || _selectedCity!.isEmpty ? 0 : 1) +
+        (_selectedOffer == null ? 0 : 1) +
+        (_selectedSort == _ListingSort.recommended ? 0 : 1);
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final category in _categories) ...[
-            Padding(
-              padding: const EdgeInsets.only(right: 9),
-              child: ChoiceChip(
-                avatar: Icon(
-                  category.icon,
-                  size: 17,
-                  color: _selectedCategory == category.label
-                      ? theme.colorScheme.onSecondaryContainer
-                      : theme.colorScheme.onSurfaceVariant,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final category in _categories) ...[
+                Padding(
+                  padding: const EdgeInsets.only(right: 9),
+                  child: ChoiceChip(
+                    avatar: Icon(
+                      category.icon,
+                      size: 17,
+                      color: _selectedCategory == category.label
+                          ? theme.colorScheme.onSecondaryContainer
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                    label: Text(category.label),
+                    selected: _selectedCategory == category.label,
+                    onSelected: (_) =>
+                        setState(() => _selectedCategory = category.label),
+                  ),
                 ),
-                label: Text(category.label),
-                selected: _selectedCategory == category.label,
-                onSelected: (_) =>
-                    setState(() => _selectedCategory = category.label),
-              ),
-            ),
-          ],
-        ],
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const ValueKey('marketplace-filters'),
+          onPressed: () => _openFilters(listings),
+          icon: const Icon(Icons.tune_rounded),
+          label: Text(
+            activeFilterCount == 0
+                ? 'Filters & sort'
+                : 'Filters & sort ($activeFilterCount)',
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<String> _filterOptions(Iterable<String?> values) {
+    final options =
+        values
+            .whereType<String>()
+            .map((value) => value.trim())
+            .where((value) => value.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return options;
+  }
+
+  Future<void> _openFilters(List<MarketplaceListing> listings) async {
+    final selection = await showModalBottomSheet<_MarketplaceFilterSelection>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => _MarketplaceFilterSheet(
+        initial: _MarketplaceFilterSelection(
+          category: _selectedCategory,
+          schoolClass: _selectedSchoolClass,
+          uniformSize: _selectedUniformSize,
+          condition: _selectedCondition,
+          city: _selectedCity,
+          offer: _selectedOffer,
+          sort: _selectedSort,
+        ),
+        schoolClasses: _filterOptions(
+          listings.map((listing) => listing.schoolClass),
+        ),
+        uniformSizes: _filterOptions(
+          listings.map((listing) => listing.uniformSize),
+        ),
+        conditions: _filterOptions(
+          listings.map((listing) => listing.condition),
+        ),
       ),
     );
+    if (!mounted || selection == null) return;
+
+    setState(() {
+      _selectedCategory = selection.category;
+      _selectedSchoolClass = selection.schoolClass;
+      _selectedUniformSize = selection.uniformSize;
+      _selectedCondition = selection.condition;
+      _selectedCity = selection.city;
+      _selectedOffer = selection.offer;
+      _selectedSort = selection.sort;
+    });
+  }
+
+  void _sortListings(List<MarketplaceListing> listings) {
+    switch (_selectedSort) {
+      case _ListingSort.recommended:
+        return;
+      case _ListingSort.title:
+        listings.sort(
+          (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+        );
+        return;
+      case _ListingSort.city:
+        listings.sort(
+          (a, b) => a.city.toLowerCase().compareTo(b.city.toLowerCase()),
+        );
+        return;
+      case _ListingSort.condition:
+        listings.sort(
+          (a, b) =>
+              a.condition.toLowerCase().compareTo(b.condition.toLowerCase()),
+        );
+        return;
+    }
+  }
+
+  bool _matchesFilters(MarketplaceListing listing) {
+    if (_showSaved && !_savedIds.contains(listing.id)) return false;
+
+    final category = _categories.firstWhere(
+      (filter) => filter.label == _selectedCategory,
+    );
+    if (category.category != null && listing.category != category.category) {
+      return false;
+    }
+    if (_selectedCategory == 'Free finds' &&
+        listing.offer != ListingOffer.free) {
+      return false;
+    }
+
+    if (_selectedSchoolClass != null &&
+        listing.schoolClass?.toLowerCase() !=
+            _selectedSchoolClass!.toLowerCase()) {
+      return false;
+    }
+    if (_selectedUniformSize != null &&
+        listing.uniformSize?.toLowerCase() !=
+            _selectedUniformSize!.toLowerCase()) {
+      return false;
+    }
+    if (_selectedCondition != null &&
+        listing.condition.toLowerCase() != _selectedCondition!.toLowerCase()) {
+      return false;
+    }
+    if (_selectedCity != null &&
+        !listing.city.toLowerCase().contains(_selectedCity!.toLowerCase())) {
+      return false;
+    }
+    if (_selectedOffer != null && listing.offer != _selectedOffer) {
+      return false;
+    }
+
+    final query = _searchQuery.trim().toLowerCase();
+    final categoryName = switch (listing.category) {
+      ListingCategory.uniform => 'uniforms',
+      ListingCategory.textbook => 'textbooks',
+      ListingCategory.supplies => 'school supplies',
+    };
+    return query.isEmpty ||
+        listing.title.toLowerCase().contains(query) ||
+        listing.description.toLowerCase().contains(query) ||
+        listing.city.toLowerCase().contains(query) ||
+        listing.seller.toLowerCase().contains(query) ||
+        listing.schoolClass?.toLowerCase().contains(query) == true ||
+        listing.uniformSize?.toLowerCase().contains(query) == true ||
+        categoryName.contains(query);
   }
 
   Widget _buildSectionTitle(
@@ -622,34 +790,6 @@ class _ShelfPageState extends State<ShelfPage> {
     );
   }
 
-  bool _matchesFilters(MarketplaceListing listing) {
-    if (_showSaved && !_savedIds.contains(listing.id)) return false;
-
-    final category = _categories.firstWhere(
-      (filter) => filter.label == _selectedCategory,
-    );
-    if (category.category != null && listing.category != category.category) {
-      return false;
-    }
-    if (_selectedCategory == 'Free finds' &&
-        listing.offer != ListingOffer.free) {
-      return false;
-    }
-
-    final query = _searchQuery.trim().toLowerCase();
-    final categoryName = switch (listing.category) {
-      ListingCategory.uniform => 'uniforms',
-      ListingCategory.textbook => 'textbooks',
-      ListingCategory.supplies => 'school supplies',
-    };
-    return query.isEmpty ||
-        listing.title.toLowerCase().contains(query) ||
-        listing.description.toLowerCase().contains(query) ||
-        listing.city.toLowerCase().contains(query) ||
-        listing.seller.toLowerCase().contains(query) ||
-        categoryName.contains(query);
-  }
-
   void _toggleSaved(MarketplaceListing listing) {
     setState(() {
       if (!_savedIds.add(listing.id)) _savedIds.remove(listing.id);
@@ -693,6 +833,12 @@ class _ShelfPageState extends State<ShelfPage> {
       _selectedCategory = 'All';
       _searchQuery = '';
       _searchController.clear();
+      _selectedSchoolClass = null;
+      _selectedUniformSize = null;
+      _selectedCondition = null;
+      _selectedCity = null;
+      _selectedOffer = null;
+      _selectedSort = _ListingSort.recommended;
     });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Listing added for this session.')),
@@ -723,4 +869,274 @@ class _CategoryFilter {
   final String label;
   final ListingCategory? category;
   final IconData icon;
+}
+
+class _MarketplaceFilterSelection {
+  const _MarketplaceFilterSelection({
+    required this.category,
+    required this.schoolClass,
+    required this.uniformSize,
+    required this.condition,
+    required this.city,
+    required this.offer,
+    required this.sort,
+  });
+
+  final String category;
+  final String? schoolClass;
+  final String? uniformSize;
+  final String? condition;
+  final String? city;
+  final ListingOffer? offer;
+  final _ListingSort sort;
+}
+
+class _MarketplaceFilterSheet extends StatefulWidget {
+  const _MarketplaceFilterSheet({
+    required this.initial,
+    required this.schoolClasses,
+    required this.uniformSizes,
+    required this.conditions,
+  });
+
+  final _MarketplaceFilterSelection initial;
+  final List<String> schoolClasses;
+  final List<String> uniformSizes;
+  final List<String> conditions;
+
+  @override
+  State<_MarketplaceFilterSheet> createState() =>
+      _MarketplaceFilterSheetState();
+}
+
+class _MarketplaceFilterSheetState extends State<_MarketplaceFilterSheet> {
+  static const _any = 'Any';
+
+  late String _category = widget.initial.category;
+  late String? _schoolClass = widget.initial.schoolClass;
+  late String? _uniformSize = widget.initial.uniformSize;
+  late String? _condition = widget.initial.condition;
+  late ListingOffer? _offer = widget.initial.offer;
+  late _ListingSort _sort = widget.initial.sort;
+  late final TextEditingController _cityController = TextEditingController(
+    text: widget.initial.city ?? '',
+  );
+
+  @override
+  void dispose() {
+    _cityController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final height = MediaQuery.sizeOf(context).height;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: height * 0.85),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Filters & sort',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close filters',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      _dropdown(
+                        keyName: 'filter-category',
+                        label: 'Category',
+                        value: _category,
+                        options: const [
+                          'All',
+                          'Uniforms',
+                          'Textbooks',
+                          'School supplies',
+                          'Free finds',
+                        ],
+                        onChanged: (value) =>
+                            setState(() => _category = value ?? 'All'),
+                      ),
+                      _dropdown(
+                        keyName: 'filter-school-class',
+                        label: 'School class',
+                        value: _schoolClass,
+                        options: widget.schoolClasses,
+                        onChanged: (value) =>
+                            setState(() => _schoolClass = _optional(value)),
+                      ),
+                      _dropdown(
+                        keyName: 'filter-uniform-size',
+                        label: 'Uniform size',
+                        value: _uniformSize,
+                        options: widget.uniformSizes,
+                        onChanged: (value) =>
+                            setState(() => _uniformSize = _optional(value)),
+                      ),
+                      _dropdown(
+                        keyName: 'filter-condition',
+                        label: 'Condition',
+                        value: _condition,
+                        options: widget.conditions,
+                        onChanged: (value) =>
+                            setState(() => _condition = _optional(value)),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: TextField(
+                          key: const ValueKey('filter-city'),
+                          controller: _cityController,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: const InputDecoration(
+                            labelText: 'City',
+                            hintText: 'Any city',
+                            prefixIcon: Icon(Icons.location_on_outlined),
+                          ),
+                        ),
+                      ),
+                      _dropdown(
+                        keyName: 'filter-offer',
+                        label: 'Offer type',
+                        value: switch (_offer) {
+                          ListingOffer.free => 'Free',
+                          ListingOffer.exchange => 'Exchange',
+                          null => null,
+                        },
+                        options: const ['Free', 'Exchange'],
+                        onChanged: (value) => setState(
+                          () => _offer = switch (value) {
+                            'Free' => ListingOffer.free,
+                            'Exchange' => ListingOffer.exchange,
+                            _ => null,
+                          },
+                        ),
+                      ),
+                      DropdownButtonFormField<_ListingSort>(
+                        key: const ValueKey('filter-sort'),
+                        initialValue: _sort,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Sort by'),
+                        items: const [
+                          DropdownMenuItem(
+                            value: _ListingSort.recommended,
+                            child: Text('Recommended'),
+                          ),
+                          DropdownMenuItem(
+                            value: _ListingSort.title,
+                            child: Text('Title A–Z'),
+                          ),
+                          DropdownMenuItem(
+                            value: _ListingSort.city,
+                            child: Text('City A–Z'),
+                          ),
+                          DropdownMenuItem(
+                            value: _ListingSort.condition,
+                            child: Text('Condition A–Z'),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) setState(() => _sort = value);
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  TextButton(
+                    key: const ValueKey('clear-marketplace-filters'),
+                    onPressed: _clearFilters,
+                    child: const Text('Clear all'),
+                  ),
+                  const Spacer(),
+                  FilledButton(
+                    key: const ValueKey('apply-marketplace-filters'),
+                    onPressed: () => Navigator.of(context).pop(_selection()),
+                    child: const Text('Show results'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _dropdown({
+    required String keyName,
+    required String label,
+    required String? value,
+    required List<String> options,
+    required ValueChanged<String?> onChanged,
+  }) {
+    final items = <String>[_any, ...options.where((option) => option != _any)];
+    final selectedValue = value != null && items.contains(value) ? value : _any;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: DropdownButtonFormField<String>(
+        key: ValueKey(keyName),
+        initialValue: selectedValue,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: label),
+        items: [
+          for (final item in items)
+            DropdownMenuItem(value: item, child: Text(item)),
+        ],
+        onChanged: (value) => onChanged(value == _any ? null : value),
+      ),
+    );
+  }
+
+  String? _optional(String? value) =>
+      value == null || value == _any ? null : value;
+
+  _MarketplaceFilterSelection _selection() {
+    final city = _cityController.text.trim();
+    return _MarketplaceFilterSelection(
+      category: _category,
+      schoolClass: _schoolClass,
+      uniformSize: _uniformSize,
+      condition: _condition,
+      city: city.isEmpty ? null : city,
+      offer: _offer,
+      sort: _sort,
+    );
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _category = 'All';
+      _schoolClass = null;
+      _uniformSize = null;
+      _condition = null;
+      _cityController.clear();
+      _offer = null;
+      _sort = _ListingSort.recommended;
+    });
+  }
 }

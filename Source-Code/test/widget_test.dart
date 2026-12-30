@@ -302,6 +302,65 @@ void main() {
     expect(find.text('School uniform set'), findsOneWidget);
   });
 
+  testWidgets('marketplace filters and sorting narrow and order listings', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(MaterialApp(home: _createShelfPage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('marketplace-filters')));
+    await tester.pumpAndSettle();
+
+    Future<void> choose(String key, String option) async {
+      final dropdown = find.byKey(ValueKey(key));
+      await tester.ensureVisible(dropdown);
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option).last);
+      await tester.pumpAndSettle();
+    }
+
+    await choose('filter-category', 'Textbooks');
+    await choose('filter-school-class', 'Grade 8');
+    await choose('filter-condition', 'Good');
+    await choose('filter-offer', 'Exchange');
+    await choose('filter-sort', 'Title A–Z');
+
+    final cityField = find.byKey(const ValueKey('filter-city'));
+    await tester.ensureVisible(cityField);
+    await tester.enterText(cityField, 'pUnE');
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('apply-marketplace-filters')),
+    );
+    await tester.tap(find.byKey(const ValueKey('apply-marketplace-filters')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sorted results'), findsOneWidget);
+    expect(find.text('Science textbook · Grade 8'), findsOneWidget);
+    expect(find.text('English reader · Grade 6'), findsNothing);
+    expect(find.text('School uniform set'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('marketplace-filters')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('clear-marketplace-filters')));
+    await tester.tap(find.byKey(const ValueKey('apply-marketplace-filters')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('marketplace-filters')));
+    await tester.pumpAndSettle();
+    await choose('filter-category', 'Uniforms');
+    await choose('filter-uniform-size', 'M');
+    await tester.tap(find.byKey(const ValueKey('apply-marketplace-filters')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('School uniform set'), findsOneWidget);
+    expect(find.text('Navy school sweater'), findsNothing);
+  });
+
   testWidgets(
     'product details gallery, save, donation, and exchange requests work',
     (tester) async {

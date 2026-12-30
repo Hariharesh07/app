@@ -16,14 +16,19 @@ class _AddListingPageState extends State<AddListingPage> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _cityController = TextEditingController();
+  final _schoolClassController = TextEditingController();
+  final _uniformSizeController = TextEditingController();
   ListingCategory _category = ListingCategory.uniform;
   ListingOffer _offer = ListingOffer.free;
+  String _condition = 'Good';
 
   @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
     _cityController.dispose();
+    _schoolClassController.dispose();
+    _uniformSizeController.dispose();
     super.dispose();
   }
 
@@ -135,6 +140,59 @@ class _AddListingPageState extends State<AddListingPage> {
                   },
                 ),
                 const SizedBox(height: 18),
+                _label(context, 'School class (optional)'),
+                const SizedBox(height: 8),
+                TextFormField(
+                  key: const ValueKey('listing-school-class'),
+                  controller: _schoolClassController,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    hintText: 'e.g. Grade 8',
+                    prefixIcon: Icon(Icons.school_outlined),
+                  ),
+                ),
+                if (_category == ListingCategory.uniform) ...[
+                  const SizedBox(height: 18),
+                  _label(context, 'Uniform size (optional)'),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    key: const ValueKey('listing-uniform-size'),
+                    controller: _uniformSizeController,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      hintText: 'e.g. M or 10–12 years',
+                      prefixIcon: Icon(Icons.checkroom_outlined),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                _label(context, 'Condition'),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  key: const ValueKey('listing-condition'),
+                  initialValue: _condition,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.auto_awesome_outlined),
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'Like new',
+                      child: Text('Like new'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'Very good',
+                      child: Text('Very good'),
+                    ),
+                    DropdownMenuItem(value: 'Good', child: Text('Good')),
+                    DropdownMenuItem(value: 'Fair', child: Text('Fair')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => _condition = value);
+                  },
+                ),
+                const SizedBox(height: 18),
                 _label(context, 'City'),
                 const SizedBox(height: 8),
                 TextFormField(
@@ -212,12 +270,20 @@ class _AddListingPageState extends State<AddListingPage> {
         title: _titleController.text.trim(),
         description: _descriptionController.text.trim(),
         category: _category,
-        condition: 'Good',
+        condition: _condition,
         offer: _offer,
         city: _cityController.text.trim(),
         seller: 'You',
         coverColorValue: 0xFF5C9B72,
         isFeatured: false,
+        schoolClass: _schoolClassController.text.trim().isEmpty
+            ? null
+            : _schoolClassController.text.trim(),
+        uniformSize:
+            _category == ListingCategory.uniform &&
+                _uniformSizeController.text.trim().isNotEmpty
+            ? _uniformSizeController.text.trim()
+            : null,
       ),
     );
   }
