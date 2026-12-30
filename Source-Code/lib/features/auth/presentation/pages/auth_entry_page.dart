@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/widgets/shelfloop_logo.dart';
 import '../../../shelf/domain/usecases/get_shelf_books.dart';
 import '../../../shelf/presentation/pages/shelf_page.dart';
+import 'registration_page.dart';
 
 enum AccountRole { student, admin }
 
@@ -358,6 +359,25 @@ class _RoleLoginPageState extends State<RoleLoginPage> {
                         child: const Text('Sign in'),
                       ),
                     ),
+                    if (!_isAdmin) ...[
+                      const SizedBox(height: 14),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'New to ShelfLoop?',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _openRegistration,
+                            child: const Text('Create account'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -401,5 +421,11 @@ class _RoleLoginPageState extends State<RoleLoginPage> {
         ),
       ),
     );
+  }
+
+  void _openRegistration() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const RegistrationPage()));
   }
 }

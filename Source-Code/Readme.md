@@ -22,7 +22,7 @@ For Android, start an emulator or connect a device and run `flutter run`.
 
 - `app/` — app composition and theme.
 - `core/` — shared design-system values.
-- `features/auth/presentation/` — role selection and validated sign-in forms.
+- `features/auth/presentation/` — role selection, validated sign-in, and registration forms.
 - `features/shelf/domain/` — book entity, repository contract, and use case.
 - `features/shelf/data/` — sample data source and repository implementation.
 - `features/shelf/presentation/` — responsive screens and reusable widgets.
@@ -36,9 +36,9 @@ The sample app stores no sensitive data and uses no device services, so it reque
 Android runtime permissions. Add only the specific platform permission needed when a feature
 such as remote networking or camera-based book scanning is introduced.
 
-The admin and community sign-in screens currently provide client-side form validation only.
-They do not transmit or store credentials; connect a trusted authentication provider before
-using them for real accounts or access control.
+The admin and community sign-in and registration screens currently provide client-side form
+validation only. They do not transmit or store credentials; connect a trusted authentication
+provider before using them for real accounts or access control.
 
 ## Checks
 
