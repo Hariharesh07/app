@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../shelf/domain/entities/marketplace_listing.dart';
 import '../../../shelf/domain/usecases/get_marketplace_listings.dart';
+import '../../../shelf/presentation/widgets/listing_image.dart';
 
 enum _AdminSection { overview, approvals, users, reports }
 
@@ -1209,12 +1210,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  backgroundColor: Color(listing.coverColorValue)
-                      .withValues(alpha: 0.14),
-                  child: Icon(
-                    _categoryIcon(listing.category),
-                    color: Color(listing.coverColorValue),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    width: 54,
+                    height: 54,
+                    child: ListingImage(
+                      key: ValueKey('admin-listing-image-${listing.id}'),
+                      listing: listing,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1520,12 +1524,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   String _offerLabel(ListingOffer offer) => switch (offer) {
     ListingOffer.free => 'Free donation',
     ListingOffer.exchange => 'Exchange',
-  };
-
-  IconData _categoryIcon(ListingCategory category) => switch (category) {
-    ListingCategory.uniform => Icons.checkroom_rounded,
-    ListingCategory.textbook => Icons.menu_book_rounded,
-    ListingCategory.supplies => Icons.backpack_rounded,
   };
 
   List<_AdminExchangeRequest> _exchangeRequests(

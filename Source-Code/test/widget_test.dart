@@ -675,7 +675,7 @@ void main() {
   });
 
   testWidgets(
-    'product details gallery, save, donation, and exchange requests work',
+    'product details image, save, donation, and exchange requests work',
     (tester) async {
       tester.view.physicalSize = const Size(1280, 1000);
       tester.view.devicePixelRatio = 1;
@@ -692,6 +692,7 @@ void main() {
         find.byKey(const ValueKey('listing-image-gallery')),
         findsOneWidget,
       );
+      expect(find.text('Representative item photo'), findsOneWidget);
       expect(find.text('Offered by'), findsOneWidget);
       expect(find.text('Ananya'), findsOneWidget);
       expect(
@@ -701,9 +702,16 @@ void main() {
         findsOneWidget,
       );
 
-      expect(find.byKey(const ValueKey('gallery-thumbnail-0')), findsOneWidget);
-      expect(find.byKey(const ValueKey('gallery-thumbnail-1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('gallery-thumbnail-2')), findsOneWidget);
+      final listingImage = tester.widget<Image>(
+        find.descendant(
+          of: find.byKey(const ValueKey('listing-image-gallery')),
+          matching: find.byType(Image),
+        ),
+      );
+      expect(
+        (listingImage.image as AssetImage).assetName,
+        'assets/listings/uniform-set.jpg',
+      );
 
       await tester.tap(find.byTooltip('Save item'));
       await tester.pumpAndSettle();

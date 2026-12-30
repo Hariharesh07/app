@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/marketplace_listing.dart';
+import '../widgets/listing_image.dart';
 
 class ListingDetailPage extends StatefulWidget {
   const ListingDetailPage({
@@ -21,15 +22,7 @@ class ListingDetailPage extends StatefulWidget {
 }
 
 class _ListingDetailPageState extends State<ListingDetailPage> {
-  final PageController _galleryController = PageController();
   late bool _isSaved = widget.isSaved;
-  int _selectedImage = 0;
-
-  @override
-  void dispose() {
-    _galleryController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,11 +55,11 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildGallery(context, accent),
+                  _buildGallery(),
                   const SizedBox(height: 12),
                   Center(
                     child: Text(
-                      'Illustration ${_selectedImage + 1} of 3',
+                      'Representative item photo',
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -198,79 +191,17 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
     );
   }
 
-  Widget _buildGallery(BuildContext context, Color accent) {
-    final theme = Theme.of(context);
-
-    return Column(
-      children: [
-        SizedBox(
-          height: 290,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: PageView.builder(
-              controller: _galleryController,
-              key: const ValueKey('listing-image-gallery'),
-              itemCount: 3,
-              onPageChanged: (index) => setState(() => _selectedImage = index),
-              itemBuilder: (context, index) {
-                final background = Color.lerp(
-                  accent,
-                  theme.colorScheme.tertiary,
-                  index * 0.18,
-                )!;
-                return _IllustratedListingImage(
-                  listing: widget.listing,
-                  background: background,
-                  imageIndex: index,
-                );
-              },
-            ),
-          ),
+  Widget _buildGallery() {
+    return SizedBox(
+      height: 290,
+      width: double.infinity,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: ListingImage(
+          key: const ValueKey('listing-image-gallery'),
+          listing: widget.listing,
         ),
-        const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var index = 0; index < 3; index++)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 5),
-                child: InkWell(
-                  key: ValueKey('gallery-thumbnail-$index'),
-                  onTap: () => _galleryController.animateToPage(
-                    index,
-                    duration: const Duration(milliseconds: 260),
-                    curve: Curves.easeInOut,
-                  ),
-                  borderRadius: BorderRadius.circular(10),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    width: index == _selectedImage ? 48 : 40,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: Color.lerp(
-                        accent,
-                        theme.colorScheme.tertiary,
-                        index * 0.18,
-                      )!.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: index == _selectedImage
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.outlineVariant,
-                        width: index == _selectedImage ? 2 : 1,
-                      ),
-                    ),
-                    child: Icon(
-                      _galleryIcon(widget.listing.category, index),
-                      size: 21,
-                      color: accent,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ],
+      ),
     );
   }
 
@@ -365,26 +296,6 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
     );
   }
 
-  IconData _galleryIcon(ListingCategory category, int index) {
-    return switch (category) {
-      ListingCategory.uniform => [
-        Icons.checkroom_rounded,
-        Icons.dry_cleaning_rounded,
-        Icons.local_laundry_service_rounded,
-      ][index],
-      ListingCategory.textbook => [
-        Icons.menu_book_rounded,
-        Icons.bookmark_added_rounded,
-        Icons.auto_stories_rounded,
-      ][index],
-      ListingCategory.supplies => [
-        Icons.backpack_rounded,
-        Icons.edit_note_rounded,
-        Icons.school_rounded,
-      ][index],
-    };
-  }
-
   String _categoryName(ListingCategory category) {
     return switch (category) {
       ListingCategory.uniform => 'Uniform',
@@ -396,121 +307,6 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
   void _toggleSaved() {
     setState(() => _isSaved = !_isSaved);
     widget.onToggleSaved();
-  }
-}
-
-class _IllustratedListingImage extends StatelessWidget {
-  const _IllustratedListingImage({
-    required this.listing,
-    required this.background,
-    required this.imageIndex,
-  });
-
-  final MarketplaceListing listing;
-  final Color background;
-  final int imageIndex;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final icon = switch (listing.category) {
-      ListingCategory.uniform => [
-        Icons.checkroom_rounded,
-        Icons.dry_cleaning_rounded,
-        Icons.local_laundry_service_rounded,
-      ][imageIndex],
-      ListingCategory.textbook => [
-        Icons.menu_book_rounded,
-        Icons.bookmark_added_rounded,
-        Icons.auto_stories_rounded,
-      ][imageIndex],
-      ListingCategory.supplies => [
-        Icons.backpack_rounded,
-        Icons.edit_note_rounded,
-        Icons.school_rounded,
-      ][imageIndex],
-    };
-
-    return Semantics(
-      label: 'Illustration ${imageIndex + 1} of ${listing.title}',
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  background.withValues(alpha: 0.18),
-                  background.withValues(alpha: 0.48),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            left: -38,
-            bottom: -96,
-            child: Container(
-              width: 220,
-              height: 220,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          Positioned(
-            right: -24,
-            top: -56,
-            child: Container(
-              width: 180,
-              height: 180,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.13),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          Center(
-            child: Container(
-              width: 158,
-              height: 158,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.72),
-                borderRadius: BorderRadius.circular(38),
-                boxShadow: [
-                  BoxShadow(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                    blurRadius: 28,
-                    offset: const Offset(0, 12),
-                  ),
-                ],
-              ),
-              child: Icon(icon, size: 84, color: background),
-            ),
-          ),
-          Positioned(
-            left: 16,
-            bottom: 14,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.84),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                'Item illustration',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurface,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/marketplace_listing.dart';
 import '../../domain/entities/marketplace_request.dart';
+import '../widgets/listing_image.dart';
 
 class RequestFormPage extends StatefulWidget {
   const RequestFormPage({
@@ -251,11 +252,6 @@ class _RequestFormPageState extends State<RequestFormPage> {
 
   Widget _productSummary(BuildContext context, MarketplaceListing listing) {
     final theme = Theme.of(context);
-    final icon = switch (listing.category) {
-      ListingCategory.uniform => Icons.checkroom_rounded,
-      ListingCategory.textbook => Icons.menu_book_rounded,
-      ListingCategory.supplies => Icons.backpack_rounded,
-    };
 
     return Card(
       margin: EdgeInsets.zero,
@@ -270,11 +266,16 @@ class _RequestFormPageState extends State<RequestFormPage> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CircleAvatar(
-              radius: 25,
-              backgroundColor: Color(listing.coverColorValue)
-                  .withValues(alpha: 0.16),
-              child: Icon(icon, color: Color(listing.coverColorValue)),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                width: 54,
+                height: 54,
+                child: ListingImage(
+                  key: ValueKey('request-listing-image-${listing.id}'),
+                  listing: listing,
+                ),
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(

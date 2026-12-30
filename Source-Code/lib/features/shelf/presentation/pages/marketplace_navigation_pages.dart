@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/marketplace_listing.dart';
 import '../../domain/entities/marketplace_request.dart';
+import '../widgets/listing_image.dart';
 
 class AddListingPage extends StatefulWidget {
   const AddListingPage({
@@ -321,6 +322,7 @@ class _AddListingPageState extends State<AddListingPage> {
         seller: 'You',
         coverColorValue: 0xFF5C9B72,
         isFeatured: false,
+        imageAssetPath: widget.initialListing?.imageAssetPath,
         schoolClass: _schoolClassController.text.trim().isEmpty
             ? null
             : _schoolClassController.text.trim(),
@@ -777,12 +779,15 @@ class _MyProductsPageState extends State<MyProductsPage> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  backgroundColor: Color(product.coverColorValue)
-                      .withValues(alpha: 0.16),
-                  child: Icon(
-                    _categoryIcon(product.category),
-                    color: Color(product.coverColorValue),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    width: 54,
+                    height: 54,
+                    child: ListingImage(
+                      key: ValueKey('my-product-image-${product.id}'),
+                      listing: product,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -972,12 +977,6 @@ class _MyProductsPageState extends State<MyProductsPage> {
     ListingCategory.uniform => 'Uniform',
     ListingCategory.textbook => 'Textbook',
     ListingCategory.supplies => 'School supplies',
-  };
-
-  IconData _categoryIcon(ListingCategory category) => switch (category) {
-    ListingCategory.uniform => Icons.checkroom_rounded,
-    ListingCategory.textbook => Icons.menu_book_rounded,
-    ListingCategory.supplies => Icons.backpack_rounded,
   };
 }
 

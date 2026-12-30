@@ -15,6 +15,7 @@ class SampleMarketplaceDataSource {
         seller: 'Ananya',
         coverColorValue: 0xFF6B91B8,
         isFeatured: true,
+        imageAssetPath: 'assets/listings/uniform-set.jpg',
       ),
       MarketplaceListing(
         id: 'science-textbook',
@@ -28,6 +29,7 @@ class SampleMarketplaceDataSource {
         seller: 'Rohan',
         coverColorValue: 0xFF7E9A78,
         isFeatured: true,
+        imageAssetPath: 'assets/listings/science-textbook.jpg',
       ),
       MarketplaceListing(
         id: 'school-backpack',
@@ -40,6 +42,7 @@ class SampleMarketplaceDataSource {
         seller: 'Meera',
         coverColorValue: 0xFFE0A85B,
         isFeatured: true,
+        imageAssetPath: 'assets/listings/school-backpack.jpg',
       ),
       MarketplaceListing(
         id: 'english-reader',
@@ -53,6 +56,7 @@ class SampleMarketplaceDataSource {
         seller: 'Kabir',
         coverColorValue: 0xFFB6786B,
         isFeatured: false,
+        imageAssetPath: 'assets/listings/english-reader.jpg',
       ),
       MarketplaceListing(
         id: 'uniform-sweater',
@@ -66,6 +70,7 @@ class SampleMarketplaceDataSource {
         seller: 'Isha',
         coverColorValue: 0xFF667C9C,
         isFeatured: false,
+        imageAssetPath: 'assets/listings/uniform-sweater.jpg',
       ),
       MarketplaceListing(
         id: 'geometry-kit',
@@ -78,6 +83,7 @@ class SampleMarketplaceDataSource {
         seller: 'Dev',
         coverColorValue: 0xFF7C9B89,
         isFeatured: false,
+        imageAssetPath: 'assets/listings/geometry-kit.jpg',
       ),
       MarketplaceListing(
         id: 'maths-textbook',
@@ -91,6 +97,7 @@ class SampleMarketplaceDataSource {
         seller: 'Sana',
         coverColorValue: 0xFF718BA7,
         isFeatured: false,
+        imageAssetPath: 'assets/listings/maths-textbook.jpg',
       ),
     ];
   }

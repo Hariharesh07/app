@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/marketplace_listing.dart';
+import 'listing_image.dart';
 
 class MarketplaceListingCard extends StatelessWidget {
   const MarketplaceListingCard({
@@ -39,22 +40,21 @@ class MarketplaceListingCard extends StatelessWidget {
               child: Stack(
                 children: [
                   Positioned.fill(
+                    child: ListingImage(
+                      key: ValueKey('listing-image-${listing.id}'),
+                      listing: listing,
+                    ),
+                  ),
+                  Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
                           colors: [
-                            color.withValues(alpha: 0.18),
-                            color.withValues(alpha: 0.38),
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.16),
                           ],
-                        ),
-                      ),
-                      child: Center(
-                        child: Icon(
-                          _categoryIcon(listing.category),
-                          size: 62,
-                          color: color,
                         ),
                       ),
                     ),
@@ -164,14 +164,6 @@ class MarketplaceListingCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  IconData _categoryIcon(ListingCategory category) {
-    return switch (category) {
-      ListingCategory.uniform => Icons.checkroom_rounded,
-      ListingCategory.textbook => Icons.menu_book_rounded,
-      ListingCategory.supplies => Icons.backpack_rounded,
-    };
   }
 
   String _categoryLabel(ListingCategory category) {
