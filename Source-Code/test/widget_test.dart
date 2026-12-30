@@ -122,6 +122,11 @@ void main() {
     expect(find.text('Total listings'), findsOneWidget);
     expect(find.text('Pending approval'), findsOneWidget);
     expect(find.text('Exchange requests'), findsNWidgets(2));
+    final approvalsTab = find.byKey(const ValueKey('admin-section-approvals'));
+    await tester.ensureVisible(approvalsTab);
+    await tester.tap(approvalsTab);
+    await tester.pumpAndSettle();
+    expect(find.text('Product approvals'), findsNWidgets(2));
     expect(find.text('Pending 4'), findsOneWidget);
 
     final approveUniform = find.byKey(
@@ -151,6 +156,10 @@ void main() {
     expect(find.text('Pending 2'), findsOneWidget);
     expect(find.text('Rejected 2'), findsOneWidget);
 
+    final overviewTab = find.byKey(const ValueKey('admin-section-overview'));
+    await tester.ensureVisible(overviewTab);
+    await tester.tap(overviewTab);
+    await tester.pumpAndSettle();
     final acceptRequest = find.byKey(
       const ValueKey('accept-exchange-exchange-request-1'),
     );
@@ -170,6 +179,92 @@ void main() {
       '1',
     );
     expect(find.text('Exchange request accepted'), findsOneWidget);
+
+    final usersTab = find.byKey(const ValueKey('admin-section-users'));
+    await tester.ensureVisible(usersTab);
+    await tester.tap(usersTab);
+    await tester.pumpAndSettle();
+    expect(find.text('User management'), findsOneWidget);
+
+    final userSearch = find.byKey(const ValueKey('admin-user-search'));
+    await tester.enterText(userSearch, 'ananya@shelfloop.com');
+    await tester.pumpAndSettle();
+    expect(find.text('Ananya Rao'), findsOneWidget);
+    expect(find.text('Rohan Mehta'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('suspend-user-ananya')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-suspend-user')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('admin-user-status-ananya')))
+          .data,
+      'Suspended',
+    );
+    await tester.tap(find.byKey(const ValueKey('activate-user-ananya')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('admin-user-status-ananya')))
+          .data,
+      'Active',
+    );
+
+    final reportsTab = find.byKey(const ValueKey('admin-section-reports'));
+    await tester.ensureVisible(reportsTab);
+    await tester.tap(reportsTab);
+    await tester.pumpAndSettle();
+    expect(find.text('Unclear hand-off arrangements'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('resolve-report-complaint-handoff')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('admin-report-complaint-handoff')),
+        matching: find.text('Resolved'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey('admin-report-filter-reported-products')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Navy school sweater'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('remove-reported-product-product-uniform')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Product moderation: Removed from listings'),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey('admin-report-filter-feedback-ratings')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Friendly hand-off and the uniform was exactly as described.'),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('review-feedback-feedback-kind-handoff')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('admin-feedback-feedback-kind-handoff')),
+        matching: find.text('Reviewed'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('toggle-feedback-feedback-kind-handoff')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Feedback hidden by moderator.'), findsOneWidget);
   });
 
   testWidgets('user login validates fields and supports password visibility', (

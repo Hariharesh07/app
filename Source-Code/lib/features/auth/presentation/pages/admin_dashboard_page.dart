@@ -32,6 +32,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     'geometry-kit': ListingModerationStatus.approved,
     'maths-textbook': ListingModerationStatus.pending,
   };
+  final Set<String> _removedProductIds = {};
   final Map<String, _ExchangeRequestStatus> _requestStatuses = {
     'exchange-request-1': _ExchangeRequestStatus.pending,
     'exchange-request-2': _ExchangeRequestStatus.pending,
@@ -108,8 +109,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       title: 'Unclear hand-off arrangements',
       reporter: 'Nila Student',
       email: 'nila@example.com',
-      detail:
-          'The other member did not confirm a public pickup location after several messages.',
+      detail: 'The other member did not confirm a public pickup location after several messages.',
       age: 'Today · 9:20 AM',
     ),
     _AdminReport(
@@ -128,9 +128,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       title: 'Navy school sweater',
       reporter: 'Meera Shah',
       email: 'meera@shelfloop.com',
-      detail:
-          'The item condition may not match the listing description. Please review before keeping it visible.',
+      detail: 'The item condition may not match the listing description. Please review before keeping it visible.',
       age: 'Today · 8:45 AM',
+      listingId: 'uniform-sweater',
     ),
   ];
   final List<_AdminFeedback> _feedback = [
@@ -284,7 +284,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                     context,
                     contentWidth,
                     members: members,
-                    totalListings: listings.length,
+                    totalListings: listings.length - _removedProductIds.length,
                     pendingReviews: pendingReviews,
                     pendingExchanges: pendingExchanges,
                   ),
@@ -292,10 +292,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                   _buildAdminNavigation(context),
                   const SizedBox(height: 20),
                   switch (_selectedSection) {
-                    _AdminSection.overview => _buildOverview(
-                      context,
-                      listings,
-                    ),
+                    _AdminSection.overview => _buildOverview(context, listings),
                     _AdminSection.approvals => _buildProductApprovals(
                       context,
                       listings,
@@ -486,8 +483,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 key: ValueKey('admin-user-filter-${filter.toLowerCase()}'),
                 label: Text('$filter ${_userCount(filter)}'),
                 selected: _selectedUserFilter == filter,
-                onSelected: (_) =>
-                    setState(() => _selectedUserFilter = filter),
+                onSelected: (_) => setState(() => _selectedUserFilter = filter),
               ),
           ],
         ),
@@ -595,7 +591,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
               runSpacing: 6,
               children: [
                 _userDetail(Icons.location_on_outlined, user.city),
-                _userDetail(Icons.inventory_2_outlined, '${user.listingCount} listings'),
+                _userDetail(
+                  Icons.inventory_2_outlined,
+                  '${user.listingCount} listings',
+                ),
                 _userDetail(Icons.calendar_month_outlined, user.joined),
                 _userDetail(Icons.phone_outlined, user.phone),
               ],
@@ -629,11 +628,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Widget _userDetail(IconData icon, String text) {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16),
-        const SizedBox(width: 5),
-        Text(text),
-      ],
+      children: [Icon(icon, size: 16), const SizedBox(width: 5), Text(text)],
     );
   }
 
@@ -811,10 +806,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     );
   }
 
-  List<Widget> _productReportActions(
-    _AdminReport report,
-    bool isResolved,
-  ) {
+  List<Widget> _productReportActions(_AdminReport report, bool isResolved) {
     if (report.isProductRemoved) {
       return [
         FilledButton.icon(
@@ -914,7 +906,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             ),
             const SizedBox(height: 8),
             Text(
-              feedback.isHidden ? 'Feedback hidden by moderator.' : feedback.comment,
+              feedback.isHidden
+                  ? 'Feedback hidden by moderator.'
+                  : feedback.comment,
               key: ValueKey('feedback-comment-${feedback.id}'),
               style: theme.textTheme.bodyMedium,
             ),
@@ -937,7 +931,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                         ? Icons.visibility_outlined
                         : Icons.visibility_off_outlined,
                   ),
-                  label: Text(feedback.isHidden ? 'Show feedback' : 'Hide feedback'),
+                  label: Text(
+                    feedback.isHidden ? 'Show feedback' : 'Hide feedback',
+                  ),
                 ),
               ],
             ),
@@ -947,14 +943,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     );
   }
 
-  Widget _reportStatusBadge(
-    BuildContext context,
-    _AdminReportStatus status,
-  ) {
+  Widget _reportStatusBadge(BuildContext context, _AdminReportStatus status) {
     final resolved = status == _AdminReportStatus.resolved;
-    final color = resolved
-        ? Colors.green.shade700
-        : Colors.orange.shade800;
+    final color = resolved ? Colors.green.shade700 : Colors.orange.shade800;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -963,10 +954,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       ),
       child: Text(
         resolved ? 'Resolved' : 'Open',
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w800,
-        ),
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: color, fontWeight: FontWeight.w800),
       ),
     );
   }
@@ -1573,6 +1562,98 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     return requests;
   }
 
+  Future<void> _confirmSuspendUser(_AdminUser user) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Suspend account?'),
+        content: Text(
+          '${user.name} will no longer be able to use community features.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('confirm-suspend-user'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Suspend account'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    _setUserSuspended(user, true);
+  }
+
+  void _setUserSuspended(_AdminUser user, bool suspended) {
+    setState(() {
+      user.isSuspended = suspended;
+      _addActivity(
+        suspended ? 'User account suspended' : 'User account activated',
+        '${user.name}’s account was ${suspended ? 'suspended' : 'activated'}.',
+      );
+    });
+  }
+
+  void _setReportStatus(
+    _AdminReport report,
+    _AdminReportStatus status,
+    String activityTitle,
+  ) {
+    setState(() {
+      report.status = status;
+      _addActivity(
+        activityTitle,
+        '${report.title} was marked ${status == _AdminReportStatus.resolved ? 'resolved' : 'open'}.',
+      );
+    });
+  }
+
+  void _moderateReportedProduct(_AdminReport report, {required bool remove}) {
+    setState(() {
+      report.isProductRemoved = remove;
+      report.status = remove
+          ? _AdminReportStatus.resolved
+          : _AdminReportStatus.open;
+      final listingId = report.listingId;
+      if (listingId != null) {
+        if (remove) {
+          _removedProductIds.add(listingId);
+          _listingStatuses[listingId] = ListingModerationStatus.rejected;
+        } else {
+          _removedProductIds.remove(listingId);
+          _listingStatuses[listingId] = ListingModerationStatus.approved;
+        }
+      }
+      _addActivity(
+        remove ? 'Reported product removed' : 'Reported product restored',
+        '“${report.title}” was ${remove ? 'removed from' : 'restored to'} marketplace listings.',
+      );
+    });
+  }
+
+  void _markFeedbackReviewed(_AdminFeedback feedback) {
+    setState(() {
+      feedback.isReviewed = true;
+      _addActivity(
+        'Feedback reviewed',
+        '${feedback.name}’s rating and feedback were reviewed.',
+      );
+    });
+  }
+
+  void _toggleFeedbackHidden(_AdminFeedback feedback) {
+    setState(() {
+      feedback.isHidden = !feedback.isHidden;
+      _addActivity(
+        feedback.isHidden ? 'Feedback hidden' : 'Feedback restored',
+        'Feedback from ${feedback.name} was ${feedback.isHidden ? 'hidden' : 'restored'}.',
+      );
+    });
+  }
+
   void _approveListing(MarketplaceListing listing) {
     _setListingStatus(
       listing,
@@ -1735,4 +1816,69 @@ class _AdminActivity {
   final String message;
   final String age;
   bool isRead;
+}
+
+class _AdminUser {
+  _AdminUser({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.phone,
+    required this.city,
+    required this.joined,
+    required this.listingCount,
+  }) : isSuspended = false;
+
+  final String id;
+  final String name;
+  final String email;
+  final String phone;
+  final String city;
+  final String joined;
+  final int listingCount;
+  bool isSuspended;
+}
+
+class _AdminReport {
+  _AdminReport({
+    required this.id,
+    required this.type,
+    required this.title,
+    required this.reporter,
+    required this.email,
+    required this.detail,
+    required this.age,
+    this.listingId,
+  }) : status = _AdminReportStatus.open,
+       isProductRemoved = false;
+
+  final String id;
+  final _AdminReportType type;
+  final String title;
+  final String reporter;
+  final String email;
+  final String detail;
+  final String age;
+  final String? listingId;
+  _AdminReportStatus status;
+  bool isProductRemoved;
+}
+
+class _AdminFeedback {
+  _AdminFeedback({
+    required this.id,
+    required this.name,
+    required this.rating,
+    required this.comment,
+    required this.age,
+  }) : isReviewed = false,
+       isHidden = false;
+
+  final String id;
+  final String name;
+  final int rating;
+  final String comment;
+  final String age;
+  bool isReviewed;
+  bool isHidden;
 }
