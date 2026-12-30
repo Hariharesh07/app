@@ -398,6 +398,17 @@ void main() {
       await tester.tap(find.text('Request this donation'));
       await tester.pumpAndSettle();
       expect(find.text('Request a donation'), findsOneWidget);
+      final submitRequest = find.byKey(
+        const ValueKey('submit-marketplace-request'),
+      );
+      await tester.ensureVisible(submitRequest);
+      await tester.tap(submitRequest);
+      await tester.pumpAndSettle();
+      expect(find.text('Enter your name.'), findsOneWidget);
+      expect(find.text('Enter a valid email address.'), findsOneWidget);
+      expect(find.text('Enter a valid phone number.'), findsOneWidget);
+      expect(find.text('Enter your city.'), findsOneWidget);
+
       await tester.enterText(
         find.byKey(const ValueKey('requester-name')),
         'Nila Student',
@@ -414,12 +425,8 @@ void main() {
         find.byKey(const ValueKey('requester-city')),
         'Pune',
       );
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('submit-marketplace-request')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey('submit-marketplace-request')),
-      );
+      await tester.ensureVisible(submitRequest);
+      await tester.tap(submitRequest);
       await tester.pumpAndSettle();
       expect(find.text('Donation request sent!'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('view-my-requests')));
