@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/marketplace_listing.dart';
 import '../../domain/usecases/get_marketplace_listings.dart';
+import 'listing_detail_page.dart';
 import 'marketplace_navigation_pages.dart';
 import '../widgets/marketplace_listing_card.dart';
 
@@ -504,7 +505,7 @@ class _ShelfPageState extends State<ShelfPage> {
     return MarketplaceListingCard(
       listing: listing,
       isSaved: _savedIds.contains(listing.id),
-      onTap: () => _showListingDetails(listing),
+      onTap: () => _openListingDetails(listing),
       onToggleSaved: () => _toggleSaved(listing),
     );
   }
@@ -565,51 +566,17 @@ class _ShelfPageState extends State<ShelfPage> {
     });
   }
 
-  void _showListingDetails(MarketplaceListing listing) {
-    final theme = Theme.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                listing.title,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(listing.description),
-              const SizedBox(height: 14),
-              Text(
-                '${listing.condition} · ${listing.city} · Listed by ${listing.seller}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    _addRequest(listing);
-                  },
-                  child: Text(
-                    listing.offer == ListingOffer.free
-                        ? 'Ask about this free item'
-                        : 'Request an exchange',
-                  ),
-                ),
-              ),
-            ],
-          ),
+  void _openListingDetails(MarketplaceListing listing) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ListingDetailPage(
+          listing: listing,
+          isSaved: _savedIds.contains(listing.id),
+          onToggleSaved: () => _toggleSaved(listing),
+          onRequest: () {
+            Navigator.of(context).pop();
+            _addRequest(listing);
+          },
         ),
       ),
     );

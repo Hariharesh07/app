@@ -94,22 +94,25 @@ class _AddListingPageState extends State<AddListingPage> {
                 const SizedBox(height: 18),
                 _label(context, 'How would you like to share it?'),
                 const SizedBox(height: 8),
-                SegmentedButton<ListingOffer>(
-                  segments: const [
-                    ButtonSegment(
-                      value: ListingOffer.free,
-                      label: Text('Give for free'),
-                      icon: Icon(Icons.volunteer_activism_outlined),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    ChoiceChip(
+                      avatar: const Icon(Icons.volunteer_activism_outlined),
+                      label: const Text('Give for free'),
+                      selected: _offer == ListingOffer.free,
+                      onSelected: (_) =>
+                          setState(() => _offer = ListingOffer.free),
                     ),
-                    ButtonSegment(
-                      value: ListingOffer.exchange,
-                      label: Text('Exchange'),
-                      icon: Icon(Icons.swap_horiz_rounded),
+                    ChoiceChip(
+                      avatar: const Icon(Icons.swap_horiz_rounded),
+                      label: const Text('Exchange'),
+                      selected: _offer == ListingOffer.exchange,
+                      onSelected: (_) =>
+                          setState(() => _offer = ListingOffer.exchange),
                     ),
                   ],
-                  selected: {_offer},
-                  onSelectionChanged: (selection) =>
-                      setState(() => _offer = selection.first),
                 ),
                 const SizedBox(height: 18),
                 _label(context, 'A few details'),

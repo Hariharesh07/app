@@ -6,6 +6,7 @@ import 'package:shelfloop/features/auth/presentation/pages/registration_page.dar
 import 'package:shelfloop/features/shelf/data/datasources/sample_marketplace_data_source.dart';
 import 'package:shelfloop/features/shelf/data/repositories/marketplace_repository_impl.dart';
 import 'package:shelfloop/features/shelf/domain/usecases/get_marketplace_listings.dart';
+import 'package:shelfloop/features/shelf/presentation/pages/listing_detail_page.dart';
 import 'package:shelfloop/features/shelf/presentation/pages/shelf_page.dart';
 
 void main() {
@@ -279,6 +280,67 @@ void main() {
     expect(find.text('School uniform set'), findsOneWidget);
   });
 
+  testWidgets(
+    'product details gallery, save, donation, and exchange requests work',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(MaterialApp(home: _createShelfPage()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('School uniform set').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ListingDetailPage), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('listing-image-gallery')),
+        findsOneWidget,
+      );
+      expect(find.text('Offered by'), findsOneWidget);
+      expect(find.text('Ananya'), findsOneWidget);
+      expect(
+        find.text(
+          'Clean, gently used uniform set. Includes two shirts and one pair of trousers.',
+        ),
+        findsOneWidget,
+      );
+
+      final galleryThumbnail = find.byKey(
+        const ValueKey('gallery-thumbnail-2'),
+      );
+      await tester.ensureVisible(galleryThumbnail);
+      await tester.tap(galleryThumbnail);
+      await tester.pumpAndSettle();
+      expect(find.text('Illustration 3 of 3'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Save item'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove saved item'), findsOneWidget);
+      await tester.tap(find.text('Request this donation'));
+      await tester.pumpAndSettle();
+      expect(find.text('My Requests'), findsOneWidget);
+      expect(
+        find.textContaining('Request saved on this device'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Explore').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Science textbook · Grade 8').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Request an exchange'), findsOneWidget);
+      await tester.tap(find.text('Request an exchange'));
+      await tester.pumpAndSettle();
+      expect(find.text('Science textbook · Grade 8'), findsOneWidget);
+      expect(
+        find.textContaining('Request saved on this device'),
+        findsNWidgets(2),
+      );
+    },
+  );
+
   testWidgets('all five navigation destinations open their screens', (
     tester,
   ) async {
@@ -321,7 +383,7 @@ void main() {
     await tester.ensureVisible(find.text('Grade 7 maths book'));
     await tester.tap(find.text('Grade 7 maths book'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ask about this free item'));
+    await tester.tap(find.text('Request this donation'));
     await tester.pumpAndSettle();
     expect(find.text('Grade 7 maths book'), findsOneWidget);
     expect(find.textContaining('Request saved on this device'), findsOneWidget);
