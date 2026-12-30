@@ -361,6 +361,55 @@ void main() {
     expect(find.text('Navy school sweater'), findsNothing);
   });
 
+  testWidgets('notification center shows activity and marks it as read', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(MaterialApp(home: _createShelfPage()));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('notification-unread-badge')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('open-notification-center')));
+    await tester.pumpAndSettle();
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.text('New request'), findsNWidgets(2));
+    expect(find.text('Approval'), findsNWidgets(2));
+    expect(find.text('Rejection'), findsNWidgets(2));
+    expect(find.text('Message'), findsNWidgets(2));
+    expect(find.text('3 unread notifications'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey('mark-notification-read-sample-request')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 unread notifications'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('unread-indicator-sample-request')),
+      findsNothing,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('mark-all-notifications-read')));
+    await tester.pumpAndSettle();
+    expect(find.text('You’re all caught up.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('notification-filter-unread')));
+    await tester.pumpAndSettle();
+    expect(find.text('No unread notifications.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('notification-center-back')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('notification-unread-badge')),
+      findsNothing,
+    );
+  });
+
   testWidgets(
     'product details gallery, save, donation, and exchange requests work',
     (tester) async {

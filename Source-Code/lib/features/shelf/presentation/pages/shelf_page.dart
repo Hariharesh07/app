@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/marketplace_listing.dart';
 import '../../domain/entities/marketplace_request.dart';
+import '../../domain/entities/shelf_notification.dart';
 import '../../domain/usecases/get_marketplace_listings.dart';
 import 'listing_detail_page.dart';
 import 'marketplace_navigation_pages.dart';
+import 'notification_center_page.dart';
 import 'request_pages.dart';
 import '../widgets/marketplace_listing_card.dart';
 
@@ -53,6 +55,45 @@ class _ShelfPageState extends State<ShelfPage> {
   final Set<String> _savedIds = {};
   final List<MarketplaceListing> _userListings = [];
   final List<MarketplaceRequest> _requests = [];
+  final List<ShelfNotification> _notifications = [
+    const ShelfNotification(
+      id: 'sample-request',
+      type: ShelfNotificationType.request,
+      title: 'A new exchange request arrived',
+      message: 'A community member is interested in an item you shared.',
+      receivedLabel: '5 min ago',
+      isRead: false,
+      isSample: true,
+    ),
+    const ShelfNotification(
+      id: 'sample-approval',
+      type: ShelfNotificationType.approval,
+      title: 'Your listing has been approved',
+      message: 'Your textbook listing is ready to find a new home.',
+      receivedLabel: 'Today',
+      isRead: false,
+      isSample: true,
+    ),
+    const ShelfNotification(
+      id: 'sample-rejection',
+      type: ShelfNotificationType.rejection,
+      title: 'A listing needs an update',
+      message:
+          'Review the listing details and make changes before resubmitting.',
+      receivedLabel: 'Yesterday',
+      isRead: true,
+      isSample: true,
+    ),
+    const ShelfNotification(
+      id: 'sample-message',
+      type: ShelfNotificationType.message,
+      title: 'You have a new message',
+      message: 'A member sent you a note about arranging an exchange.',
+      receivedLabel: 'Yesterday',
+      isRead: false,
+      isSample: true,
+    ),
+  ];
   final TextEditingController _searchController = TextEditingController();
   int _selectedDestination = 0;
   String _selectedCategory = 'All';
@@ -68,6 +109,7 @@ class _ShelfPageState extends State<ShelfPage> {
   _ListingSort _selectedSort = _ListingSort.recommended;
 
   bool _showSaved = false;
+  bool _showNotifications = false;
 
   @override
   void dispose() {
@@ -188,6 +230,15 @@ class _ShelfPageState extends State<ShelfPage> {
     final theme = Theme.of(context);
     final padding = isWide ? 36.0 : 20.0;
     final isHome = _selectedDestination == 0 && !_showSaved;
+
+    if (_showNotifications) {
+      return NotificationCenterPage(
+        notifications: _notifications,
+        onBack: () => setState(() => _showNotifications = false),
+        onMarkRead: _markNotificationRead,
+        onMarkAllRead: _markAllNotificationsRead,
+      );
+    }
 
     return FutureBuilder<List<MarketplaceListing>>(
       future: _listingsFuture,
@@ -330,6 +381,43 @@ class _ShelfPageState extends State<ShelfPage> {
           tooltip: 'Saved listings',
           onPressed: _openSaved,
           icon: const Icon(Icons.favorite_border_rounded),
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          key: const ValueKey('open-notification-center'),
+          tooltip: 'Notifications ($_unreadNotificationCount unread)',
+          onPressed: () => setState(() => _showNotifications = true),
+          icon: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const Icon(Icons.notifications_none_rounded),
+              if (_unreadNotificationCount > 0)
+                Positioned(
+                  top: -7,
+                  right: -8,
+                  child: Container(
+                    key: const ValueKey('notification-unread-badge'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 2,
+                    ),
+                    constraints: const BoxConstraints(minWidth: 17),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.error,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '$_unreadNotificationCount',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onError,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
         const SizedBox(width: 8),
         CircleAvatar(
@@ -850,6 +938,7 @@ class _ShelfPageState extends State<ShelfPage> {
       _selectedDestination = index;
       _showSaved = false;
       _showMyProducts = false;
+      _showNotifications = false;
       _editingListing = null;
       _returnToProductsAfterPublish = false;
     });
@@ -860,6 +949,7 @@ class _ShelfPageState extends State<ShelfPage> {
       _selectedDestination = 1;
       _showSaved = true;
       _showMyProducts = false;
+      _showNotifications = false;
     });
   }
 
@@ -963,6 +1053,28 @@ class _ShelfPageState extends State<ShelfPage> {
       _selectedDestination = 0;
       _showSaved = false;
       _showMyProducts = false;
+      _showNotifications = false;
+    });
+  }
+
+  int get _unreadNotificationCount =>
+      _notifications.where((notification) => !notification.isRead).length;
+
+  void _markNotificationRead(String id) {
+    final index = _notifications.indexWhere(
+      (notification) => notification.id == id,
+    );
+    if (index < 0 || _notifications[index].isRead) return;
+    setState(() {
+      _notifications[index] = _notifications[index].copyWith(isRead: true);
+    });
+  }
+
+  void _markAllNotificationsRead() {
+    setState(() {
+      for (var index = 0; index < _notifications.length; index++) {
+        _notifications[index] = _notifications[index].copyWith(isRead: true);
+      }
     });
   }
 }
