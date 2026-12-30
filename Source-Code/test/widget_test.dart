@@ -6,9 +6,10 @@ import 'package:shelfloop/app/shelfloop_app.dart';
 import 'package:shelfloop/features/shelf/data/datasources/sample_book_data_source.dart';
 import 'package:shelfloop/features/shelf/data/repositories/shelf_repository_impl.dart';
 import 'package:shelfloop/features/shelf/domain/usecases/get_shelf_books.dart';
+import 'package:shelfloop/features/auth/presentation/pages/auth_entry_page.dart';
 
 void main() {
-  testWidgets('onboarding advances through all topics and starts the shelf', (
+  testWidgets('onboarding advances through topics to account selection', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1280, 900);
@@ -39,11 +40,12 @@ void main() {
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Your shelf'), findsOneWidget);
-    expect(find.text('Atomic Habits'), findsWidgets);
+    expect(find.text('Welcome to ShelfLoop'), findsOneWidget);
+    expect(find.text('Student & community'), findsOneWidget);
+    expect(find.text('Administrator'), findsOneWidget);
   });
 
-  testWidgets('mobile navigation switches to a feature placeholder', (
+  testWidgets('Skip opens account selection and admin gets a distinct login', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -57,13 +59,55 @@ void main() {
 
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Discover').last);
+    await tester.tap(find.text('Administrator'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Admin sign in'), findsOneWidget);
+    expect(find.text('Administrator').last, findsOneWidget);
+    expect(find.byKey(const ValueKey('login-email')), findsOneWidget);
+    expect(find.byKey(const ValueKey('login-password')), findsOneWidget);
+  });
+
+  testWidgets('user login validates fields and supports password visibility', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(home: RoleLoginPage(role: AccountRole.student)),
+    );
+
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter your email address.'), findsOneWidget);
+    expect(find.text('Please enter your password.'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('login-email')),
+      'not-an-email',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('login-password')),
+      'tiny',
+    );
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
     expect(
-      find.text('This part of ShelfLoop is ready for your next feature.'),
+      find.text('That email doesn’t look quite right. Check it and try again.'),
       findsOneWidget,
     );
+    expect(
+      find.text('Use at least 8 characters for your password.'),
+      findsOneWidget,
+    );
+
+    expect(find.byType(TextField).last.obscureText, isTrue);
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField).last.obscureText, isFalse);
   });
 }
 
