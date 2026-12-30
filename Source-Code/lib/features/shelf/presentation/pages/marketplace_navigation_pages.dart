@@ -205,6 +205,7 @@ class _AddListingPageState extends State<AddListingPage> {
   void _publish() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
+    FocusScope.of(context).unfocus();
     widget.onPublish(
       MarketplaceListing(
         id: 'community-${DateTime.now().microsecondsSinceEpoch}',
@@ -291,19 +292,46 @@ class MyRequestsPage extends StatelessWidget {
                     return Card(
                       color: Colors.white,
                       elevation: 0,
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: theme.colorScheme.secondaryContainer,
-                          child: Icon(
-                            listing.offer == ListingOffer.free
-                                ? Icons.volunteer_activism_rounded
-                                : Icons.swap_horiz_rounded,
-                            color: theme.colorScheme.secondary,
-                          ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        side: BorderSide(
+                          color: theme.colorScheme.outlineVariant,
                         ),
-                        title: Text(listing.title),
-                        subtitle: Text(
-                          '${listing.city} · Request saved on this device',
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CircleAvatar(
+                              backgroundColor:
+                                  theme.colorScheme.secondaryContainer,
+                              child: Icon(
+                                listing.offer == ListingOffer.free
+                                    ? Icons.volunteer_activism_rounded
+                                    : Icons.swap_horiz_rounded,
+                                color: theme.colorScheme.secondary,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              listing.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Saved on device · ${listing.city}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );

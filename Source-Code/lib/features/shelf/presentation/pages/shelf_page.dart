@@ -99,7 +99,9 @@ class _ShelfPageState extends State<ShelfPage> {
                     for (final destination in _destinations)
                       NavigationDestination(
                         icon: Icon(destination.icon),
-                        label: destination.label,
+                        label: destination.label == 'My Requests'
+                            ? 'My reqs'
+                            : destination.label,
                       ),
                   ],
                 ),
@@ -604,7 +606,7 @@ class _ShelfPageState extends State<ShelfPage> {
       _searchQuery = '';
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Your listing was added on this device.')),
+      const SnackBar(content: Text('Listing added for this session.')),
     );
   }
 

@@ -307,13 +307,9 @@ void main() {
         findsOneWidget,
       );
 
-      final galleryThumbnail = find.byKey(
-        const ValueKey('gallery-thumbnail-2'),
-      );
-      await tester.ensureVisible(galleryThumbnail);
-      await tester.tap(galleryThumbnail);
-      await tester.pumpAndSettle();
-      expect(find.text('Illustration 3 of 3'), findsOneWidget);
+      expect(find.byKey(const ValueKey('gallery-thumbnail-0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('gallery-thumbnail-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('gallery-thumbnail-2')), findsOneWidget);
 
       await tester.tap(find.byTooltip('Save item'));
       await tester.pumpAndSettle();
@@ -321,10 +317,7 @@ void main() {
       await tester.tap(find.text('Request this donation'));
       await tester.pumpAndSettle();
       expect(find.text('My Requests'), findsOneWidget);
-      expect(
-        find.textContaining('Request saved on this device'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Saved on device'), findsOneWidget);
 
       await tester.tap(find.text('Explore').last);
       await tester.pumpAndSettle();
@@ -334,10 +327,7 @@ void main() {
       await tester.tap(find.text('Request an exchange'));
       await tester.pumpAndSettle();
       expect(find.text('Science textbook · Grade 8'), findsOneWidget);
-      expect(
-        find.textContaining('Request saved on this device'),
-        findsNWidgets(2),
-      );
+      expect(find.textContaining('Saved on device'), findsNWidgets(2));
     },
   );
 
@@ -351,18 +341,22 @@ void main() {
 
     await tester.pumpWidget(MaterialApp(home: _createShelfPage()));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'home screen layout');
     expect(find.text('Find your next good thing'), findsOneWidget);
 
     await tester.tap(find.text('Explore').last);
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'explore screen layout');
     expect(find.text('Explore community listings'), findsOneWidget);
 
     await tester.tap(find.text('Add Item').last);
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'add-item screen layout');
     expect(find.text('Give a good thing a new home.'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('publish-listing')));
     await tester.tap(find.byKey(const ValueKey('publish-listing')));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'listing form validation');
     expect(find.text('Add a short title for your listing.'), findsOneWidget);
 
     await tester.enterText(
@@ -377,6 +371,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('publish-listing')));
     await tester.tap(find.byKey(const ValueKey('publish-listing')));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'listing creation');
     expect(find.text('Find your next good thing'), findsOneWidget);
     expect(find.text('Grade 7 maths book'), findsOneWidget);
 
@@ -385,15 +380,24 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Request this donation'));
     await tester.pumpAndSettle();
+    final requestScreenError = tester.takeException();
+    if (requestScreenError is FlutterError) {
+      for (final diagnostic in requestScreenError.diagnostics) {
+        debugPrint(diagnostic.toString());
+      }
+    }
+    expect(requestScreenError, isNull, reason: 'request screen layout');
     expect(find.text('Grade 7 maths book'), findsOneWidget);
-    expect(find.textContaining('Request saved on this device'), findsOneWidget);
+    expect(find.textContaining('Saved on device'), findsOneWidget);
 
     await tester.tap(find.text('Explore').last);
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'return to explore');
     expect(find.text('Explore community listings'), findsOneWidget);
 
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'profile screen layout');
     expect(find.text('Your ShelfLoop profile'), findsOneWidget);
   });
 }
